@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -486,11 +487,11 @@ export function useGeometryDashGameCanvas(gameBeatCount: number) {
       }
 
       drawScene(context, state, images, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
-    deathAudioRef.current = new Audio(DEATH_SOUND);
+    deathAudioRef.current = gameClock.createAudio(DEATH_SOUND);
     preloadGeometryDashImages()
       .then((images) => {
         if (!isDisposed) {
@@ -502,11 +503,11 @@ export function useGeometryDashGameCanvas(gameBeatCount: number) {
       });
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleSpace, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleSpace, { capture: true });
     };

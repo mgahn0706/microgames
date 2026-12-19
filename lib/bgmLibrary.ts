@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import {
   BGM_THEME_TRACK_PATHS,
   DEFAULT_BGM_THEME_OPTION,
@@ -14,6 +15,12 @@ export type BgmTrack =
   | "anipang"
   | "animalCrossing"
   | "animalCrossingNewLeaf"
+  | "cookingMama"
+  | "cutTheRope"
+  | "wanted"
+  | "pokemonDp"
+  | "catMario"
+  | "donkeyKong"
   | "animalFarm"
   | "appleGame"
   | "babaIsYou"
@@ -95,6 +102,24 @@ export type SoundEffectTrack =
   | "kingdomPomegranate"
   | "kingdomVampire"
   | "kingdomSkill"
+  | "wantedLuigi"
+  | "wantedMario"
+  | "wantedYoshi"
+  | "wantedWario"
+  | "mamaWrong"
+  | "mamaSuccess"
+  | "ropeCut"
+  | "ropeYum"
+  | "helixPop"
+  | "stackPerfect"
+  | "stackNote1"
+  | "stackNote2"
+  | "stackNote3"
+  | "stackNote4"
+  | "badgeRub"
+  | "badgeShine"
+  | "catMarioJump"
+  | "donkeyKongJump"
   | "cookieRunJump"
   | "cookieRunSlide"
   | "crazyArcadeBombInstall"
@@ -169,6 +194,12 @@ const STATIC_BGM_TRACK_PATHS = {
   animalCrossing: "/games/animal-crossing/sounds/animal-crossing-bgm.mp3",
   animalCrossingNewLeaf:
     "/games/animal-crossing-new-leaf/sounds/animal-crossing-bgm.mp3",
+  cookingMama: "/games/cooking-mama/sounds/round.mp3",
+  cutTheRope: "/games/cut-the-rope/sounds/round.mp3",
+  wanted: "/games/supermario-64-ds/sounds/round.mp3",
+  pokemonDp: "/games/pokemon-dp/sounds/round.mp3",
+  catMario: "/games/cat-mario/sounds/round.mp3",
+  donkeyKong: "/games/donkey-kong/sounds/round.mp3",
   animalFarm: "/games/animal-farm/sounds/animal-farm-bgm.mp3",
   appleGame: "/games/apple-game/sounds/apple-game-bgm.mp3",
   babaIsYou: "/games/baba-is-you/sounds/baba-is-you.mp3",
@@ -257,6 +288,25 @@ const SOUND_EFFECT_TRACK_PATHS = {
   battleGroundPlane: "/games/battle-ground/sounds/plane-sfx.mp3",
   bubbleShooterPop: "/games/bubble-shooter/sounds/bubble-pop.mp3",
   bubbleShooterShoot: "/games/bubble-shooter/sounds/bubble-shoot.mp3",
+  wantedLuigi: "/games/supermario-64-ds/sounds/NCS_SE_MGT_LUIGI_RIGHT_L0.wav",
+  wantedMario: "/games/supermario-64-ds/sounds/NCS_SE_MGT_LUIGI_RIGHT_M0.wav",
+  wantedYoshi: "/games/supermario-64-ds/sounds/NCS_SE_MGT_LUIGI_RIGHT_Y1.wav",
+  wantedWario: "/games/supermario-64-ds/sounds/NCS_SE_MGT_LUIGI_RIGHT_W1.wav",
+  mamaWrong: "/games/cooking-mama/sounds/fail.WAV",
+  mamaSuccess: "/games/cooking-mama/sounds/success.WAV",
+  ropeCut: "/games/cut-the-rope/sounds/cut.mp3",
+  ropeYum: "/games/cut-the-rope/sounds/yum.mp3",
+  helixPop: "/games/helix-jump/sounds/pop.wav",
+  stackPerfect: "/games/stack/sounds/perfect.mp3",
+  stackNote1: "/games/stack/sounds/note1.mp3",
+  stackNote2: "/games/stack/sounds/note2.mp3",
+  stackNote3: "/games/stack/sounds/note3.mp3",
+  stackNote4: "/games/stack/sounds/note4.mp3",
+  badgeRub: "/games/pokemon-dp/sounds/rub.wav",
+  badgeShine: "/games/pokemon-dp/sounds/shine.wav",
+  catMarioJump:
+    "/games/cat-mario/sounds/3-08. SFX jump (Jump SFX - Super Mario Bros.).mp3",
+  donkeyKongJump: "/games/donkey-kong/sounds/jump.wav",
   cookieRunJump: "/games/cookie-run/sounds/cookie-jump.mp3",
   cookieRunSlide: "/games/cookie-run/sounds/cookie-slide.mp3",
   crazyArcadeBombInstall:
@@ -348,6 +398,12 @@ const BGM_TRACK_BEATS = {
   anipang: 8,
   animalCrossing: 8,
   animalCrossingNewLeaf: 12,
+  cookingMama: 8,
+  cutTheRope: 12,
+  wanted: 8,
+  pokemonDp: 8,
+  catMario: 8,
+  donkeyKong: 48,
   animalFarm: 36,
   appleGame: 12,
   babaIsYou: 8,
@@ -355,7 +411,7 @@ const BGM_TRACK_BEATS = {
   bossStage: 8,
   brainAge: 12,
   brainAcademy: 12,
-  bubbleShooter: 36,
+  bubbleShooter: 18,
   cookieRun: 12,
   cookieRunKingdom: 8,
   crossword: 8,
@@ -522,7 +578,7 @@ class BgmLibrary {
 
   async unlock() {
     const audioContext = this.getAudioContext();
-    await audioContext.resume();
+    await gameClock.resumeAudioContext(audioContext);
 
     if (this.desiredPlayback) {
       await this.play(
@@ -590,17 +646,33 @@ class BgmLibrary {
     await Promise.all(tracks.map((track) => this.loadTrack(track)));
   }
 
+  private readonly effects = new Set<AudioBufferSourceNode>();
+  private sessionId = 0;
+
+  stopSession() {
+    this.sessionId++;
+    this.stop();
+    for (const effect of this.effects) effect.stop();
+    this.effects.clear();
+  }
+
   async playSoundEffect(
     track: SoundEffectTrack,
-    timing?: Readonly<{ delayBeats: number; syncToTempo: boolean }>,
+    timing?: Readonly<{
+      delayBeats: number;
+      syncToTempo: boolean;
+      semitones?: number;
+    }>,
   ) {
     const audioContext = this.getAudioContext();
+    const sessionId = this.sessionId;
     const beatSeconds = this.beatDurationSeconds;
     const startAt =
       audioContext.currentTime + (timing?.delayBeats ?? 0) * beatSeconds;
     const buffer = await this.loadTrack(track);
     const gainNode = audioContext.createGain();
     const source = audioContext.createBufferSource();
+    if (sessionId !== this.sessionId) return { stop: () => {} };
     let hasStopped = false;
 
     source.buffer = buffer;
@@ -610,12 +682,15 @@ class BgmLibrary {
       this.getSoundEffectGain(track),
       audioContext.currentTime,
     );
+    if (timing?.semitones) source.detune.value = timing.semitones * 100;
     if (timing?.syncToTempo) {
       source.playbackRate.value = DEFAULT_BEAT_DURATION_SECONDS / beatSeconds;
     }
     source.start(Math.max(startAt, audioContext.currentTime));
 
+    this.effects.add(source);
     source.onended = () => {
+      this.effects.delete(source);
       hasStopped = true;
     };
 
@@ -728,7 +803,7 @@ class BgmLibrary {
     };
 
     if (mode === "once") {
-      window.setTimeout(() => {
+      gameClock.setTimeout(() => {
         if (this.currentSource?.source === source) {
           this.currentSource = null;
         }
@@ -792,7 +867,7 @@ class BgmLibrary {
     this.scheduledSources = [nextSource];
 
     this.clearScheduledTransitionTimer();
-    this.scheduledTransitionTimer = window.setTimeout(() => {
+    this.scheduledTransitionTimer = gameClock.setTimeout(() => {
       if (requestId === this.playRequestId) {
         this.currentSource = nextSource;
         this.scheduledSources = [];
@@ -865,7 +940,7 @@ class BgmLibrary {
       return this.audioContext;
     }
 
-    this.audioContext = new AudioContext();
+    this.audioContext = gameClock.createAudioContext();
     this.timelineOriginSeconds = this.audioContext.currentTime;
 
     return this.audioContext;
@@ -1044,7 +1119,7 @@ class BgmLibrary {
       return;
     }
 
-    window.clearTimeout(this.scheduledTransitionTimer);
+    gameClock.clearTimeout(this.scheduledTransitionTimer);
     this.scheduledTransitionTimer = null;
   }
 

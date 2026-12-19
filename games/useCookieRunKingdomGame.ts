@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import {
   type RefObject,
   useCallback,
@@ -210,10 +211,10 @@ export function useCookieRunKingdomGame(): Readonly<{
         hasResolvedRef.current = true;
 
         if (wrongFeedbackTimerRef.current !== null) {
-          window.clearTimeout(wrongFeedbackTimerRef.current);
+          gameClock.clearTimeout(wrongFeedbackTimerRef.current);
         }
 
-        wrongFeedbackTimerRef.current = window.setTimeout(() => {
+        wrongFeedbackTimerRef.current = gameClock.setTimeout(() => {
           setWrongKey((currentKey) =>
             currentKey === skillKey ? null : currentKey,
           );
@@ -230,7 +231,7 @@ export function useCookieRunKingdomGame(): Readonly<{
 
         setActivatedSkill(selectedSkill);
         skillAudioRef.current = playSkillAudio(selectedSkill);
-        failureTimerRef.current = window.setTimeout(() => {
+        failureTimerRef.current = gameClock.setTimeout(() => {
           dispatchFailure();
           failureTimerRef.current = null;
         }, FAILURE_DELAY_MS);
@@ -269,11 +270,11 @@ export function useCookieRunKingdomGame(): Readonly<{
   useEffect(
     () => () => {
       if (failureTimerRef.current !== null) {
-        window.clearTimeout(failureTimerRef.current);
+        gameClock.clearTimeout(failureTimerRef.current);
       }
 
       if (wrongFeedbackTimerRef.current !== null) {
-        window.clearTimeout(wrongFeedbackTimerRef.current);
+        gameClock.clearTimeout(wrongFeedbackTimerRef.current);
       }
 
       skillAudioRef.current.forEach((playback) => {

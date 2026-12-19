@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -22,7 +23,7 @@ function dispatchClear() {
 
 function createClickSoundPool() {
   return Array.from({ length: CLICK_SOUND_POOL_SIZE }, () => {
-    const audio = new Audio(CLICK_SOUND_SRC);
+    const audio = gameClock.createAudio(CLICK_SOUND_SRC);
 
     audio.preload = "auto";
     audio.volume = 0.72;
@@ -58,7 +59,7 @@ export function useCookieClickerGame() {
   }, []);
 
   const registerTimeout = useCallback((callback: () => void, delayMs: number) => {
-    const timeout = window.setTimeout(() => {
+    const timeout = gameClock.setTimeout(() => {
       clearTimeoutsRef.current.delete(timeout);
       callback();
     }, delayMs);
@@ -119,7 +120,7 @@ export function useCookieClickerGame() {
 
     return () => {
       clearTimeouts.forEach((timeout) => {
-        window.clearTimeout(timeout);
+        gameClock.clearTimeout(timeout);
       });
       clearTimeouts.clear();
       soundPool.forEach((audio) => {

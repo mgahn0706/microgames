@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import type { ChangeEvent, CompositionEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -105,7 +106,7 @@ export function useAnimalCrossingNewLeafGame(): Readonly<{
     },
     onCompositionEnd: () => {
       isComposingRef.current = false;
-      window.requestAnimationFrame(syncTypedValueFromInput);
+      gameClock.requestAnimationFrame(syncTypedValueFromInput);
     },
     onCompositionStart: () => {
       isComposingRef.current = true;

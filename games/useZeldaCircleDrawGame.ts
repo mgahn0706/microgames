@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -361,7 +362,7 @@ export function useZeldaCircleDrawGameCanvas() {
       const height = canvas.height / (window.devicePixelRatio || 1);
 
       drawScene(context, imagesRef.current, stateRef.current, width, height);
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
     const beginDrawing = (event: PointerEvent) => {
@@ -451,7 +452,7 @@ export function useZeldaCircleDrawGameCanvas() {
       });
 
     resizeCanvas();
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
     window.addEventListener("resize", resizeCanvas);
     canvas.addEventListener("pointerdown", beginDrawing);
     canvas.addEventListener("pointermove", continueDrawing);
@@ -460,7 +461,7 @@ export function useZeldaCircleDrawGameCanvas() {
 
     return () => {
       if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
+        gameClock.cancelAnimationFrame(frameRef.current);
       }
 
       window.removeEventListener("resize", resizeCanvas);

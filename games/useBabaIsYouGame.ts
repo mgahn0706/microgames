@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -303,18 +304,18 @@ export function useBabaIsYouGameCanvas() {
         canvasWidth,
         canvasHeight,
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
-    clearAudioRef.current = new Audio(BABA_SOUNDS.clear);
-    moveAudioRef.current = new Audio(BABA_SOUNDS.move);
+    clearAudioRef.current = gameClock.createAudio(BABA_SOUNDS.clear);
+    moveAudioRef.current = gameClock.createAudio(BABA_SOUNDS.move);
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       clearAudioRef.current = null;

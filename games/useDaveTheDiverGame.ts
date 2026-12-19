@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -595,7 +596,7 @@ export function useDaveTheDiverGameCanvas(gameBeatCount: number) {
         canvasHeight,
         clamp((phaseDurationMs - state.elapsedMs) / phaseDurationMs, 0, 1),
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -604,10 +605,10 @@ export function useDaveTheDiverGameCanvas(gameBeatCount: number) {
     canvas.addEventListener("pointerdown", handlePointerDown);
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointercancel", handlePointerCancel);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       canvas.removeEventListener("pointerdown", handlePointerDown);
       canvas.removeEventListener("pointerup", handlePointerUp);

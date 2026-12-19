@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
@@ -22,7 +23,17 @@ const CANVAS_WIDTH = 1672;
 const DEFAULT_BEAT_DURATION_MS = 500;
 const DRAG_SWAP_THRESHOLD_RATIO = 0.34;
 const MAX_DELTA_MS = 48;
-const MATCH_FLASH_MS = 380;
+const POP_MS = 155;
+const SPARK_MS = 285;
+const FALL_MS = 250;
+const SPARK_COLORS = {
+  cat: "#abccff",
+  dog: "#ffbb72",
+  monkey: "#ff9952",
+  mouse: "#c7a3ff",
+  pig: "#ff8fb3",
+  rabbit: "#ffbadb",
+} as const;
 const MIN_CANVAS_HEIGHT = 360;
 const MIN_CANVAS_WIDTH = 640;
 const SWAP_ANIMATION_MS = 180;
@@ -68,7 +79,8 @@ type GameState = {
   hasCleared: boolean;
   lastTimestamp: number | null;
   matchedAtMs: number | null;
-  matchedCells: number[];
+  matchedCells: readonly number[];
+  fallRows: readonly number[];
   swapAnimation: SwapAnimation | null;
 };
 
@@ -104,7 +116,8 @@ function getCellCenter({ column, row }: Cell) {
 
 function isAdjacent(first: Cell, second: Cell) {
   return (
-    Math.abs(first.column - second.column) + Math.abs(first.row - second.row) ===
+    Math.abs(first.column - second.column) +
+      Math.abs(first.row - second.row) ===
     1
   );
 }
@@ -123,7 +136,9 @@ function getCellAtPoint(point: Point): Cell | null {
     column: Math.floor(
       ((point.x - BOARD_RECT.x) / BOARD_RECT.width) * BOARD_COLUMNS,
     ),
-    row: Math.floor(((point.y - BOARD_RECT.y) / BOARD_RECT.height) * BOARD_ROWS),
+    row: Math.floor(
+      ((point.y - BOARD_RECT.y) / BOARD_RECT.height) * BOARD_ROWS,
+    ),
   } satisfies Cell;
 }
 
@@ -169,7 +184,11 @@ function getSwapTargetFromDrag(drag: DragState, releasePoint: Point) {
   return target satisfies Cell;
 }
 
-function swapCells(board: readonly (Animal | null)[], first: Cell, second: Cell) {
+function swapCells(
+  board: readonly (Animal | null)[],
+  first: Cell,
+  second: Cell,
+) {
   const nextBoard = [...board];
   const firstIndex = getIndex(first.row, first.column);
   const secondIndex = getIndex(second.row, second.column);
@@ -281,7 +300,9 @@ function createCandidateBoard() {
         blockedAnimals.add(topFirst);
       }
 
-      const candidates = ANIMALS.filter((animal) => !blockedAnimals.has(animal));
+      const candidates = ANIMALS.filter(
+        (animal) => !blockedAnimals.has(animal),
+      );
       const animal =
         candidates[Math.floor(Math.random() * candidates.length)] ??
         getRandomAnimal();
@@ -357,6 +378,7 @@ function createInitialState() {
     lastTimestamp: null,
     matchedAtMs: null,
     matchedCells: [],
+    fallRows: [],
     swapAnimation: null,
   } satisfies GameState;
 }
@@ -435,7 +457,7 @@ function completeSwapAnimation(state: GameState) {
     return;
   }
 
-  const progress = (state.elapsedMs - animation.startedAtMs) / SWAP_ANIMATION_MS;
+  const progress = getSwapProgress(state);
 
   if (progress < 1) {
     return;
@@ -447,12 +469,17 @@ function completeSwapAnimation(state: GameState) {
     return;
   }
 
-  state.board = animation.swappedBoard.map((animal, index) =>
-    animation.matchedCells.includes(index) ? null : animal,
+  // Keep the matched faces for the pop. Each survivor drops one row per gap below it.
+  state.board = [...animation.swappedBoard];
+  state.fallRows = state.board.map(
+    (_, index) =>
+      animation.matchedCells.filter(
+        (gap) => gap > index && (gap - index) % BOARD_COLUMNS === 0,
+      ).length,
   );
   state.hasCleared = true;
   state.matchedAtMs = state.elapsedMs;
-  state.matchedCells = [...animation.matchedCells];
+  state.matchedCells = animation.matchedCells;
   playSoundEffect("anipangMatch");
   dispatchClear();
 }
@@ -483,7 +510,13 @@ function drawAnimalTile(
   context.shadowColor = "rgba(255, 255, 255, 0.72)";
 
   if (image.complete && image.naturalWidth > 0) {
-    context.drawImage(image, center.x - size / 2, center.y - size / 2, size, size);
+    context.drawImage(
+      image,
+      center.x - size / 2,
+      center.y - size / 2,
+      size,
+      size,
+    );
   } else {
     context.fillStyle = "#ffffff";
     context.beginPath();
@@ -494,18 +527,71 @@ function drawAnimalTile(
   context.restore();
 }
 
-function drawMatchedSparkle(context: CanvasRenderingContext2D, center: Point) {
-  context.save();
-  context.strokeStyle = "rgba(255, 246, 104, 0.95)";
-  context.lineWidth = 5;
-  context.beginPath();
-  context.arc(center.x, center.y, 34, 0, Math.PI * 2);
-  context.stroke();
-  context.fillStyle = "rgba(255, 255, 255, 0.92)";
-  context.beginPath();
-  context.arc(center.x, center.y, 7, 0, Math.PI * 2);
-  context.fill();
-  context.restore();
+function drawPop(
+  c: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  center: Point,
+  size: number,
+  age: number,
+  color: string,
+  seed: number,
+) {
+  if (age < POP_MS) {
+    const t = Math.max(0, age / POP_MS);
+    const collapse = Math.max(0, (t - 0.55) / 0.45);
+    const scale = (1 + 0.22 * Math.sin(Math.PI * t)) * (1 - collapse ** 2);
+    drawAnimalTile(c, image, center, size * scale, 1 - collapse ** 3);
+  }
+  const t = (age - POP_MS * 0.6) / SPARK_MS;
+  if (t <= 0 || t >= 1) return;
+  const outward = 1 - (1 - t) ** 3;
+  c.save();
+  c.translate(center.x, center.y);
+  c.globalAlpha = (1 - t) ** 2;
+  const glow = c.createRadialGradient(
+    0,
+    0,
+    0,
+    0,
+    0,
+    size * (0.3 + 0.5 * outward),
+  );
+  glow.addColorStop(0, "#fffef1");
+  glow.addColorStop(0.45, color + "b0");
+  glow.addColorStop(1, color + "00");
+  c.fillStyle = glow;
+  c.fillRect(-size, -size, size * 2, size * 2);
+  c.globalAlpha = 1 - t * t;
+  for (let i = 0; i < 8; i++) {
+    const angle = seed * 1.7 + (i * Math.PI) / 4;
+    const radius = size * (0.23 + outward * (i % 2 ? 0.56 : 0.83));
+    const r = (i % 2 ? 6 : 12) * (1 - t * t);
+    c.save();
+    c.translate(
+      Math.cos(angle) * radius,
+      Math.sin(angle) * radius + 18 * t * t,
+    );
+    c.rotate(angle + t * 2);
+    c.fillStyle = i % 2 ? color : i % 4 ? "#fff" : "#ffe259";
+    c.beginPath();
+    if (i % 2) c.arc(0, 0, r, 0, Math.PI * 2);
+    else {
+      c.moveTo(0, -r);
+      for (let arm = 0; arm < 4; arm++) {
+        c.quadraticCurveTo(r * 0.14, -r * 0.14, r, 0);
+        c.rotate(Math.PI / 2);
+      }
+    }
+    c.fill();
+    c.restore();
+  }
+  c.restore();
+}
+
+function fallProgress(age: number) {
+  const t = Math.min(1, Math.max(0, (age - POP_MS) / FALL_MS));
+  if (t < 0.76) return (t / 0.76) ** 2;
+  return 1 - 0.065 * Math.sin(((t - 0.76) / 0.24) * Math.PI);
 }
 
 function interpolatePoint(from: Point, to: Point, progress: number) {
@@ -520,8 +606,11 @@ function getSwapProgress(state: GameState) {
     return 0;
   }
 
+  const duration = state.swapAnimation.matchedCells.length
+    ? SWAP_ANIMATION_MS
+    : SWAP_ANIMATION_MS * 1.5;
   return Math.min(
-    (state.elapsedMs - state.swapAnimation.startedAtMs) / SWAP_ANIMATION_MS,
+    (state.elapsedMs - state.swapAnimation.startedAtMs) / duration,
     1,
   );
 }
@@ -541,38 +630,50 @@ function drawBoard(
       )
     : -1;
   const swapToIndex = state.swapAnimation
-    ? getIndex(state.swapAnimation.toCell.row, state.swapAnimation.toCell.column)
+    ? getIndex(
+        state.swapAnimation.toCell.row,
+        state.swapAnimation.toCell.column,
+      )
     : -1;
-  const matchedCellSet = new Set(state.matchedCells);
-  const matchedProgress =
-    state.matchedAtMs === null
-      ? 0
-      : Math.min((state.elapsedMs - state.matchedAtMs) / MATCH_FLASH_MS, 1);
-
+  const age =
+    state.matchedAtMs === null ? 0 : state.elapsedMs - state.matchedAtMs;
+  const fall = fallProgress(age);
   state.board.forEach((animal, index) => {
-    if (!animal || index === swapFromIndex || index === swapToIndex) {
+    if (
+      !animal ||
+      index === swapFromIndex ||
+      index === swapToIndex ||
+      state.matchedCells.includes(index)
+    )
       return;
-    }
-
-    const row = Math.floor(index / BOARD_COLUMNS);
     const column = index % BOARD_COLUMNS;
-    const alpha = matchedCellSet.has(index) ? 1 - matchedProgress : 1;
-
+    const row =
+      Math.floor(index / BOARD_COLUMNS) + (state.fallRows[index] ?? 0) * fall;
     drawAnimalTile(
       context,
       images[animal],
       getCellCenter({ column, row }),
       tileSize,
-      alpha,
+      1,
     );
   });
-
-  if (state.matchedCells.length > 0 && matchedProgress < 1) {
-    state.matchedCells.forEach((index) => {
-      const row = Math.floor(index / BOARD_COLUMNS);
-      const column = index % BOARD_COLUMNS;
-
-      drawMatchedSparkle(context, getCellCenter({ column, row }));
+  if (age < POP_MS + SPARK_MS) {
+    state.matchedCells.forEach((index, order) => {
+      const animal = state.board[index];
+      if (!animal) return;
+      const center = getCellCenter({
+        column: index % BOARD_COLUMNS,
+        row: Math.floor(index / BOARD_COLUMNS),
+      });
+      drawPop(
+        context,
+        images[animal],
+        center,
+        tileSize,
+        age - Math.min(order, 3) * 16,
+        SPARK_COLORS[animal],
+        index,
+      );
     });
   }
 
@@ -582,7 +683,9 @@ function drawBoard(
     const fromCenter = getCellCenter(state.swapAnimation.fromCell);
     const toCenter = getCellCenter(state.swapAnimation.toCell);
     const progress = getSwapProgress(state);
-    const easedProgress = 1 - (1 - progress) ** 3;
+    const easedProgress = state.swapAnimation.matchedCells.length
+      ? 1 - (1 - progress) ** 3
+      : Math.sin(progress * Math.PI) ** 2;
 
     if (fromAnimal) {
       drawAnimalTile(
@@ -780,9 +883,12 @@ export function useAnipangGameCanvas(gameBeatCount: number) {
         state,
         canvasWidth,
         canvasHeight,
-        Math.max(Math.min((phaseDurationMs - state.elapsedMs) / phaseDurationMs, 1), 0),
+        Math.max(
+          Math.min((phaseDurationMs - state.elapsedMs) / phaseDurationMs, 1),
+          0,
+        ),
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -792,10 +898,10 @@ export function useAnipangGameCanvas(gameBeatCount: number) {
     canvas.addEventListener("pointermove", handlePointerMove);
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointercancel", handlePointerCancel);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       canvas.removeEventListener("pointerdown", handlePointerDown);
       canvas.removeEventListener("pointermove", handlePointerMove);

@@ -1,10 +1,11 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
-const MIN_CANVAS_HEIGHT = 360;
-const MIN_CANVAS_WIDTH = 640;
+const WIDTH = 1160;
+const HEIGHT = 652;
 const MAX_DELTA_MS = 50;
 const FEEDBACK_DURATION_MS = 360;
 const BACKGROUND_IMAGE_SRC = "/games/piano/images/background.png";
@@ -23,6 +24,8 @@ type GameState = {
   feedback: "idle" | "reset" | "success";
   feedbackMs: number;
   hasCleared: boolean;
+  pressedKey: number;
+  pressedMs: number;
   lastTimestamp: number | null;
   melody: Melody;
   noteResults: NoteResult[];
@@ -65,6 +68,8 @@ function createInitialState() {
     feedback: "idle",
     feedbackMs: 0,
     hasCleared: false,
+    pressedKey: 0,
+    pressedMs: 0,
     lastTimestamp: null,
     melody,
     noteResults: createPendingNoteResults(melody),
@@ -78,85 +83,8 @@ function isImageReady(
   return Boolean(image?.complete && image.naturalWidth > 0);
 }
 
-function drawCoverImage(
-  context: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  width: number,
-  height: number,
-) {
-  const scale = Math.max(
-    width / image.naturalWidth,
-    height / image.naturalHeight,
-  );
-  const imageWidth = image.naturalWidth * scale;
-  const imageHeight = image.naturalHeight * scale;
-
-  context.drawImage(
-    image,
-    (width - imageWidth) / 2,
-    (height - imageHeight) / 2,
-    imageWidth,
-    imageHeight,
-  );
-}
-
-function getNoteTextColor(result: NoteResult) {
-  if (result === "correct") {
-    return "#15803d";
-  }
-
-  if (result === "wrong") {
-    return "#dc2626";
-  }
-
-  return "#431407";
-}
-
 function createPendingNoteResults(melody: Melody) {
   return Array.from({ length: melody.length }, () => "pending" as const);
-}
-
-function drawMelodyLabel(
-  context: CanvasRenderingContext2D,
-  state: GameState,
-  x: number,
-  y: number,
-  maxWidth: number,
-  fontSize: number,
-) {
-  const labels = state.melody.map((noteNumber) => NOTES[noteNumber - 1].label);
-  const gap = fontSize * 0.46;
-
-  context.save();
-  context.font = `900 ${fontSize}px Arial, Helvetica, sans-serif`;
-  context.textAlign = "left";
-  context.textBaseline = "middle";
-
-  const labelWidths = labels.map((label) => context.measureText(label).width);
-  const totalWidth =
-    labelWidths.reduce((sum, labelWidth) => sum + labelWidth, 0) +
-    gap * Math.max(labels.length - 1, 0);
-  const scale = Math.min(1, maxWidth / totalWidth);
-  const resolvedFontSize = fontSize * scale;
-  const resolvedGap = gap * scale;
-
-  context.font = `900 ${resolvedFontSize}px Arial, Helvetica, sans-serif`;
-
-  const resolvedLabelWidths = labels.map(
-    (label) => context.measureText(label).width,
-  );
-  const resolvedTotalWidth =
-    resolvedLabelWidths.reduce((sum, labelWidth) => sum + labelWidth, 0) +
-    resolvedGap * Math.max(labels.length - 1, 0);
-  let cursorX = x - resolvedTotalWidth / 2;
-
-  labels.forEach((label, index) => {
-    context.fillStyle = getNoteTextColor(state.noteResults[index] ?? "pending");
-    context.fillText(label, cursorX, y);
-    cursorX += resolvedLabelWidths[index] + resolvedGap;
-  });
-
-  context.restore();
 }
 
 function playNoteAudio(
@@ -177,45 +105,121 @@ function playNoteAudio(
 }
 
 function drawScene(
-  context: CanvasRenderingContext2D,
+  c: CanvasRenderingContext2D,
   state: GameState,
-  backgroundImage: HTMLImageElement | null,
-  width: number,
-  height: number,
+  background: HTMLImageElement | null,
 ) {
-  if (isImageReady(backgroundImage)) {
-    drawCoverImage(context, backgroundImage, width, height);
-  } else {
-    const gradient = context.createLinearGradient(0, 0, width, height);
-
-    gradient.addColorStop(0, "#111827");
-    gradient.addColorStop(0.55, "#3f2a19");
-    gradient.addColorStop(1, "#18181b");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, width, height);
+  if (isImageReady(background)) c.drawImage(background, 0, 0, WIDTH, HEIGHT);
+  else {
+    c.fillStyle = "#f5f5f7";
+    c.fillRect(0, 0, WIDTH, HEIGHT);
   }
-
-  const panelWidth = Math.min(width * 0.76, 720);
-  const panelX = (width - panelWidth) / 2;
-  const panelY = height * 0.1;
-  const panelHeight = Math.min(height * 0.18, 128);
-
-  context.fillStyle = "rgba(255, 247, 237, 0.9)";
-  context.beginPath();
-  context.roundRect(panelX, panelY, panelWidth, panelHeight, 18);
-  context.fill();
-  context.strokeStyle = "rgba(120, 53, 15, 0.32)";
-  context.lineWidth = 3;
-  context.stroke();
-
-  drawMelodyLabel(
-    context,
-    state,
-    width / 2,
-    panelY + panelHeight / 2,
-    panelWidth * 0.86,
-    Math.min(42, panelWidth / 13),
-  );
+  const active = state.feedback === "reset" ? -1 : state.progress;
+  function box(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+    color: string,
+  ) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fill();
+  }
+  function text(
+    label: string,
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+  ) {
+    c.fillStyle = color;
+    c.font = `900 ${size}px system-ui,sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(label, x, y);
+  }
+  const blue = "#4255d4",
+    mint = "#137960",
+    red = "#c63e50";
+  // Keep the cue strip aligned with the printed keyboard at all aspect ratios.
+  for (let i = 0; i < 5; i++) box(180, 116 + i * 26, 800, 2, 1, "#dce0ec");
+  state.melody.forEach((number, i) => {
+    const x = WIDTH / 2 + (i - 3) * 108;
+    const result = state.noteResults[i];
+    const current = i === active;
+    const y = current ? 79 : 92;
+    const ink =
+      result === "correct"
+        ? mint
+        : result === "wrong"
+          ? red
+          : current
+            ? "#ffffff"
+            : "#24324a";
+    const face =
+      result === "correct"
+        ? "#dcf5ea"
+        : result === "wrong"
+          ? "#ffe2e6"
+          : current
+            ? blue
+            : "#ffffff";
+    box(x - 46, y + 6, 92, 146, 22, current ? "#273481" : "#d2d8e2");
+    box(x - 46, y, 92, 146, 22, face);
+    text(NOTES[number - 1].label, x, y + 49, 48, ink);
+    box(
+      x - 21,
+      y + 87,
+      42,
+      42,
+      15,
+      current ? "#ffffff" : result === "pending" ? "#edf0f6" : ink,
+    );
+    text(
+      String(number),
+      x,
+      y + 108,
+      28,
+      current ? blue : result === "pending" ? "#4a5771" : "white",
+    );
+    if (current) {
+      c.fillStyle = blue;
+      c.beginPath();
+      c.moveTo(x - 13, y - 27);
+      c.lineTo(x + 13, y - 27);
+      c.lineTo(x, y - 11);
+      c.fill();
+    }
+  });
+  for (let i = 0; i < state.melody.length; i++) {
+    box(
+      208 + i * 108,
+      276,
+      96,
+      9,
+      5,
+      state.noteResults[i] === "correct"
+        ? mint
+        : i === active
+          ? blue
+          : "#d7dbe6",
+    );
+  }
+  const next = state.melody[active];
+  NOTES.forEach((note, i) => {
+    const x = 162 + (i + 0.5) * 93;
+    const pressed = state.pressedMs > 0 && state.pressedKey === i + 1;
+    const current = next === i + 1;
+    if (!current && !pressed) return;
+    const color = pressed ? (state.feedback === "reset" ? red : mint) : blue;
+    box(x - 44, 507, 88, 72, 9, color + "24");
+    box(x - 36, 572, 72, 7, 3, color);
+    box(x - 19, 534, 38, 35, 10, color);
+    text(note.key, x, 552, 25, "#fff");
+  });
 }
 
 export function usePianoMelodyGameCanvas() {
@@ -230,7 +234,7 @@ export function usePianoMelodyGameCanvas() {
     image.src = BACKGROUND_IMAGE_SRC;
     backgroundImageRef.current = image;
     noteAudiosRef.current = NOTES.map((note) => {
-      const audio = new Audio(note.soundSrc);
+      const audio = gameClock.createAudio(note.soundSrc);
 
       audio.preload = "auto";
       audio.volume = NOTE_VOLUME;
@@ -253,24 +257,29 @@ export function usePianoMelodyGameCanvas() {
     }
 
     let animationFrame = 0;
-    let canvasHeight = MIN_CANVAS_HEIGHT;
-    let canvasWidth = MIN_CANVAS_WIDTH;
+
     const pixelRatio = window.devicePixelRatio || 1;
 
     const resizeCanvas = () => {
       const bounds = canvas.getBoundingClientRect();
 
-      canvasWidth = Math.max(bounds.width, MIN_CANVAS_WIDTH);
-      canvasHeight = Math.max(bounds.height, MIN_CANVAS_HEIGHT);
-      canvas.width = Math.floor(canvasWidth * pixelRatio);
-      canvas.height = Math.floor(canvasHeight * pixelRatio);
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      canvas.width = Math.round(bounds.width * pixelRatio);
+      canvas.height = Math.round(bounds.height * pixelRatio);
+      const scale = Math.min(canvas.width / WIDTH, canvas.height / HEIGHT);
+      context.setTransform(
+        scale,
+        0,
+        0,
+        scale,
+        (canvas.width - WIDTH * scale) / 2,
+        (canvas.height - HEIGHT * scale) / 2,
+      );
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const noteIndex = NOTES.findIndex((note) => note.key === event.key);
 
-      if (noteIndex < 0 || stateRef.current.hasCleared) {
+      if (event.repeat || noteIndex < 0 || stateRef.current.hasCleared) {
         return;
       }
 
@@ -289,6 +298,8 @@ export function usePianoMelodyGameCanvas() {
       const expectedNoteNumber = state.melody[state.progress];
       const attemptedProgress = state.progress;
 
+      state.pressedKey = noteNumber;
+      state.pressedMs = 145;
       playNoteAudio(noteAudiosRef.current, noteIndex);
 
       if (noteNumber !== expectedNoteNumber) {
@@ -324,6 +335,7 @@ export function usePianoMelodyGameCanvas() {
           : Math.min(timestamp - state.lastTimestamp, MAX_DELTA_MS);
 
       state.lastTimestamp = timestamp;
+      state.pressedMs = Math.max(0, state.pressedMs - deltaMs);
       state.feedbackMs = Math.max(state.feedbackMs - deltaMs, 0);
 
       if (state.feedback === "reset" && state.feedbackMs === 0) {
@@ -331,23 +343,17 @@ export function usePianoMelodyGameCanvas() {
         state.noteResults = createPendingNoteResults(state.melody);
       }
 
-      drawScene(
-        context,
-        state,
-        backgroundImageRef.current,
-        canvasWidth,
-        canvasHeight,
-      );
-      animationFrame = window.requestAnimationFrame(render);
+      drawScene(context, state, backgroundImageRef.current);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       noteAudiosRef.current.forEach((audio) => {

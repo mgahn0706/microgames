@@ -1,0 +1,108 @@
+.board {
+  position: relative;
+  width: min(100vw, calc(100vh * 1672 / 941));
+  aspect-ratio: 1672/941;
+  container-type: inline-size;
+  user-select: none;
+}
+.header {
+  position: absolute;
+  inset: 0 24.5% auto;
+  height: 13.6%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 0%, #41242a, #0a131b 69%, #060d11);
+  border-inline: 1px solid #755a35;
+  border-bottom: 2px solid #51422b;
+  box-shadow: 0 3px 8px #0009;
+  color: #f3ead4;
+}
+.title {
+  display: grid;
+  text-align: center;
+  font-size: 1.25cqw;
+  font-weight: 700;
+  color: #d6b987;
+  gap: 0.25cqw;
+  line-height: 1.2;
+}
+.title strong {
+  font-size: 2.7cqw;
+  color: #fff1ce;
+  text-shadow: 0 2px 4px #000;
+}
+.timer {
+  position: absolute;
+  right: 6%;
+  width: 4.6cqw;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #070e15;
+  border: 0.16cqw solid #ba9455;
+  box-shadow:
+    0 0 0 0.24cqw #0b1015,
+    0 0 0 0.32cqw #715a33;
+  border-radius: 50%;
+  font:
+    bold 2.6cqw Georgia,
+    serif;
+}
+.line {
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 0.25cqw;
+  background: #f0c773;
+  box-shadow: 0 0 0.7cqw #eaa64d;
+  transition: transform 0.2s linear;
+}
+.cell {
+  position: absolute;
+  width: 7.75%;
+  height: 13%;
+  translate: -50% -37%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  outline: none;
+  color: #e8dbbf;
+}
+.portrait {
+  width: 69%;
+  aspect-ratio: 1;
+  flex: none;
+  border: 0.13cqw solid #76613b;
+  transition:
+    box-shadow 0.12s,
+    border-color 0.12s;
+}
+.name {
+  width: 100%;
+  flex: 1;
+  background: #060a0d;
+  display: grid;
+  place-items: center;
+  font-size: 1.12cqw;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cell:enabled:is(:hover, :focus-visible) {
+  color: #ffe699;
+}
+.cell:enabled:is(:hover, :focus-visible) .portrait {
+  border-color: #ffe498;
+  box-shadow:
+    0 0 0.85cqw #ffbf5d99,
+    inset 0 0 0.9cqw #ffd46a70;
+}
+.cell[aria-pressed="true"] .portrait {
+  background: #260509ad;
+  border-color: #e34444;
+  box-shadow: 0 0 1cqw #df383877;
+}
+.portrait svg {
+  width: 100%;
+  filter: drop-shadow(0 1px 2px black);
+}

@@ -9,6 +9,9 @@ export function RummikubGame({
   const canvasRef = useRummikubGameCanvas(microgame.beatCount);
 
   return (
-    <canvas ref={canvasRef} className="block h-screen w-screen bg-[#071a35]" />
+    <canvas
+      ref={canvasRef}
+      className="block touch-none h-screen w-screen bg-[#071a35]"
+    />
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -614,20 +615,20 @@ export function useSuikaGameCanvas() {
       });
 
       drawScene(context, state, images, layout, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
-    dropAudioRef.current = new Audio(SUIKA_SOUNDS.drop);
-    mergedAudioRef.current = new Audio(SUIKA_SOUNDS.merged);
+    dropAudioRef.current = gameClock.createAudio(SUIKA_SOUNDS.drop);
+    mergedAudioRef.current = gameClock.createAudio(SUIKA_SOUNDS.merged);
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
     window.addEventListener("blur", resetPressedDirections);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
@@ -51,10 +52,10 @@ export function useLuigiMansionGame(beatDurationMs: number): Readonly<{
         setWrongObjectId(objectId);
 
         if (wrongFeedbackTimerRef.current !== null) {
-          window.clearTimeout(wrongFeedbackTimerRef.current);
+          gameClock.clearTimeout(wrongFeedbackTimerRef.current);
         }
 
-        wrongFeedbackTimerRef.current = window.setTimeout(() => {
+        wrongFeedbackTimerRef.current = gameClock.setTimeout(() => {
           wrongFeedbackTimerRef.current = null;
           setWrongObjectId(null);
         }, WRONG_SELECTION_FEEDBACK_MS);
@@ -78,7 +79,7 @@ export function useLuigiMansionGame(beatDurationMs: number): Readonly<{
       console.error(error);
     });
 
-    const hidingTimer = window.setTimeout(
+    const hidingTimer = gameClock.setTimeout(
       () => {
         setPhase("selecting");
       },
@@ -89,10 +90,10 @@ export function useLuigiMansionGame(beatDurationMs: number): Readonly<{
     );
 
     return () => {
-      window.clearTimeout(hidingTimer);
+      gameClock.clearTimeout(hidingTimer);
 
       if (wrongFeedbackTimerRef.current !== null) {
-        window.clearTimeout(wrongFeedbackTimerRef.current);
+        gameClock.clearTimeout(wrongFeedbackTimerRef.current);
       }
     };
   }, [beatDurationMs]);

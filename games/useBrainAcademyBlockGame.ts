@@ -1,11 +1,9 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
-import { drawCenteredText } from "@/lib/canvasUtils";
 
-const MIN_CANVAS_HEIGHT = 360;
-const MIN_CANVAS_WIDTH = 640;
 const MAX_DELTA_MS = 50;
 const FEEDBACK_DURATION_MS = 360;
 const BACKGROUND_IMAGE_SRC = "/games/brain-academy/images/background.webp";
@@ -27,6 +25,7 @@ type Puzzle = Readonly<{
 }>;
 
 type GameState = {
+  selected: number | null;
   feedbackMs: number;
   hasCleared: boolean;
   hasFailed: boolean;
@@ -94,6 +93,7 @@ function getRandomPuzzle() {
 
 function createInitialState() {
   return {
+    selected: null,
     feedbackMs: 0,
     hasCleared: false,
     hasFailed: false,
@@ -108,55 +108,6 @@ function isImageReady(
   return Boolean(image?.complete && image.naturalWidth > 0);
 }
 
-function drawCoverImage(
-  context: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  width: number,
-  height: number,
-) {
-  const scale = Math.max(
-    width / image.naturalWidth,
-    height / image.naturalHeight,
-  );
-  const imageWidth = image.naturalWidth * scale;
-  const imageHeight = image.naturalHeight * scale;
-
-  context.drawImage(
-    image,
-    (width - imageWidth) / 2,
-    (height - imageHeight) / 2,
-    imageWidth,
-    imageHeight,
-  );
-}
-
-function drawRoundedRect(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-) {
-  context.beginPath();
-  context.roundRect(x, y, width, height, radius);
-}
-
-function drawPuzzlePlaceholder(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-) {
-  context.fillStyle = "#e0f2fe";
-  drawRoundedRect(context, x, y, size, size, 24);
-  context.fill();
-  context.strokeStyle = "#0284c7";
-  context.lineWidth = 5;
-  context.stroke();
-  drawCenteredText(context, "?", x + size / 2, y + size / 2, 92, "#0369a1");
-}
-
 function drawScene(
   context: CanvasRenderingContext2D,
   state: GameState,
@@ -164,93 +115,38 @@ function drawScene(
   width: number,
   height: number,
 ) {
-  if (isImageReady(images.background)) {
-    drawCoverImage(context, images.background, width, height);
-  } else {
-    const gradient = context.createLinearGradient(0, 0, 0, height);
-
-    gradient.addColorStop(0, "#bae6fd");
-    gradient.addColorStop(0.5, "#fef3c7");
-    gradient.addColorStop(1, "#fef9c3");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, width, height);
-  }
-
-  context.fillStyle = "rgba(255, 255, 255, 0.16)";
-  context.fillRect(0, 0, width, height);
-
-  const puzzleSize = Math.min(width * 0.52, height * 0.56, 470);
-  const puzzleX = (width - puzzleSize) / 2;
-  const puzzleY = height * 0.15;
-  const shakeOffset = state.hasFailed
-    ? Math.sin(state.feedbackMs * 0.12) * Math.min(12, width * 0.014)
+  if (!isImageReady(images.background)) return;
+  context.drawImage(images.background, 0, 0, width, height);
+  // The transparent puzzle sheets share a center. Keep their lower edge above the keys.
+  const size = height * 0.94;
+  const shake = state.hasFailed
+    ? Math.sin(state.feedbackMs * 0.12) * width * 0.009
     : 0;
-
-  context.shadowColor = "rgba(15, 23, 42, 0.28)";
-  context.shadowBlur = 24;
-  context.shadowOffsetY = 14;
-  context.fillStyle = "rgba(255, 255, 255, 0.88)";
-  drawRoundedRect(
-    context,
-    puzzleX - 22 + shakeOffset,
-    puzzleY - 22,
-    puzzleSize + 44,
-    puzzleSize + 44,
-    28,
-  );
-  context.fill();
-  context.shadowBlur = 0;
-  context.shadowOffsetY = 0;
-
   if (isImageReady(images.puzzle)) {
     context.drawImage(
       images.puzzle,
-      puzzleX + shakeOffset,
-      puzzleY,
-      puzzleSize,
-      puzzleSize,
-    );
-  } else {
-    drawPuzzlePlaceholder(context, puzzleX + shakeOffset, puzzleY, puzzleSize);
-  }
-
-  if (state.hasFailed) {
-    drawCenteredText(
-      context,
-      "틀렸습니다",
-      width / 2,
-      Math.min(height * 0.86, puzzleY + puzzleSize + 70),
-      36,
-      "#ef4444",
+      (width - size) / 2 + shake,
+      height * 0.415 - size / 2,
+      size,
+      size,
     );
   }
-
-  if (state.hasCleared) {
-    const progress = 1 - state.feedbackMs / FEEDBACK_DURATION_MS;
-    const pulse = 1 + Math.sin(progress * Math.PI) * 0.12;
-    const badgeRadius = Math.min(width, height) * 0.12 * pulse;
-    const badgeX = width / 2;
-    const badgeY = Math.min(height * 0.86, puzzleY + puzzleSize + 72);
-
-    context.save();
-    context.globalAlpha = 0.92;
-    context.fillStyle = "rgba(16, 185, 129, 0.9)";
-    context.shadowColor = "rgba(52, 211, 153, 0.78)";
-    context.shadowBlur = 34;
+  if (state.selected !== null) {
+    const pulse = Math.sin((Math.PI * state.feedbackMs) / FEEDBACK_DURATION_MS);
+    const center = width * (0.219 + (state.selected - 1) * 0.0765);
+    const w = width * (0.068 + pulse * 0.005);
+    const h = height * 0.135;
+    context.strokeStyle = state.hasCleared ? "#38ae78" : "#e34b42";
+    context.lineWidth = height * 0.009;
     context.beginPath();
-    context.arc(badgeX, badgeY, badgeRadius, 0, Math.PI * 2);
-    context.fill();
-    context.shadowBlur = 0;
-    context.strokeStyle = "#ecfdf5";
-    context.lineWidth = Math.max(8, badgeRadius * 0.12);
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    context.beginPath();
-    context.moveTo(badgeX - badgeRadius * 0.42, badgeY - badgeRadius * 0.02);
-    context.lineTo(badgeX - badgeRadius * 0.12, badgeY + badgeRadius * 0.3);
-    context.lineTo(badgeX + badgeRadius * 0.48, badgeY - badgeRadius * 0.34);
+    context.roundRect(
+      center - w / 2,
+      height * 0.834 - h / 2,
+      w,
+      h,
+      height * 0.033,
+    );
     context.stroke();
-    context.restore();
   }
 }
 
@@ -282,15 +178,15 @@ export function useBrainAcademyBlockGameCanvas() {
     }
 
     let animationFrame = 0;
-    let canvasHeight = MIN_CANVAS_HEIGHT;
-    let canvasWidth = MIN_CANVAS_WIDTH;
+    let canvasHeight = 0;
+    let canvasWidth = 0;
     const pixelRatio = window.devicePixelRatio || 1;
 
     const resizeCanvas = () => {
       const bounds = canvas.getBoundingClientRect();
 
-      canvasWidth = Math.max(bounds.width, MIN_CANVAS_WIDTH);
-      canvasHeight = Math.max(bounds.height, MIN_CANVAS_HEIGHT);
+      canvasWidth = bounds.width;
+      canvasHeight = bounds.height;
       canvas.width = Math.floor(canvasWidth * pixelRatio);
       canvas.height = Math.floor(canvasHeight * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -311,6 +207,7 @@ export function useBrainAcademyBlockGameCanvas() {
 
       event.preventDefault();
       event.stopImmediatePropagation();
+      state.selected = Number(event.key);
       state.feedbackMs = FEEDBACK_DURATION_MS;
 
       if (Number(event.key) === state.puzzle.answer) {
@@ -332,16 +229,16 @@ export function useBrainAcademyBlockGameCanvas() {
       state.lastTimestamp = timestamp;
       state.feedbackMs = Math.max(state.feedbackMs - deltaMs, 0);
       drawScene(context, state, imagesRef.current, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
     };

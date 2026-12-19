@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -603,7 +604,7 @@ export function usePinballGameCanvas(
         canvasHeight,
         clamp((phaseDurationMs - state.elapsedMs) / phaseDurationMs, 0, 1),
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -613,10 +614,10 @@ export function usePinballGameCanvas(
     if (isActive)
       window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });

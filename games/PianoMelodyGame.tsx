@@ -11,6 +11,6 @@ export function PianoMelodyGame({
   const canvasRef = usePianoMelodyGameCanvas();
 
   return (
-    <canvas ref={canvasRef} className="block h-screen w-screen bg-zinc-950" />
+    <canvas ref={canvasRef} className="block h-screen w-screen bg-[#f5f5f7]" />
   );
 }

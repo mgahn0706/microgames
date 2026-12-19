@@ -1,5 +1,10 @@
 "use client";
 
+import { ArcadeGame } from "@/games/ArcadeGame";
+import { SuperMarioWantedGame } from "@/games/SuperMarioWantedGame";
+import { PokemonDpGame } from "@/games/PokemonDpGame";
+import { CatMarioGame } from "@/games/CatMarioGame";
+import { DonkeyKongBossGame } from "@/games/DonkeyKongBossGame";
 import { AngryBirdGame } from "@/games/AngryBirdGame";
 import { AnipangGame } from "@/games/AnipangGame";
 import { AnimalCrossingNewLeafGame } from "@/games/AnimalCrossingNewLeafGame";
@@ -87,6 +92,7 @@ import { ZeldaCircleDrawGame } from "@/games/ZeldaCircleDrawGame";
 import { ZeldaOcarinaGame } from "@/games/ZeldaOcarinaGame";
 
 type GameCanvasProps = Readonly<{
+  beatsLeft: number;
   beatDurationMs: number;
   isActive: boolean;
   microgame: Microgame;
@@ -96,6 +102,7 @@ function renderGameCanvas(
   microgame: Microgame,
   beatDurationMs: number,
   isActive: boolean,
+  beatsLeft: number,
 ) {
   if (microgame.canvas === "angryBirdLaunch") {
     return <AngryBirdGame microgame={microgame} />;
@@ -144,7 +151,7 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "bounceBall") {
-    return <BounceBallGame microgame={microgame} />;
+    return <BounceBallGame isActive={isActive} microgame={microgame} />;
   }
 
   if (microgame.canvas === "brainAgeMath") {
@@ -159,8 +166,52 @@ function renderGameCanvas(
     return <BubbleBobbleGame microgame={microgame} />;
   }
 
+  if (
+    microgame.canvas === "cookingMama" ||
+    microgame.canvas === "cutTheRope" ||
+    microgame.canvas === "stack" ||
+    microgame.canvas === "helixJump"
+  ) {
+    return (
+      <ArcadeGame
+        game={microgame.canvas}
+        title={microgame.title}
+        isActive={isActive}
+        beatDurationMs={beatDurationMs}
+      />
+    );
+  }
+
+  if (microgame.canvas === "superMarioWanted") {
+    return (
+      <SuperMarioWantedGame
+        isActive={isActive}
+        beatDurationMs={beatDurationMs}
+      />
+    );
+  }
+
+  if (microgame.canvas === "pokemonDp") {
+    return <PokemonDpGame isActive={isActive} />;
+  }
+
+  if (microgame.canvas === "catMario") {
+    return <CatMarioGame beatDurationMs={beatDurationMs} isActive={isActive} />;
+  }
+
+  if (microgame.canvas === "donkeyKongBoss") {
+    return (
+      <DonkeyKongBossGame beatDurationMs={beatDurationMs} isActive={isActive} />
+    );
+  }
+
   if (microgame.canvas === "bubbleShooterBoss") {
-    return <BubbleShooterBossGame microgame={microgame} />;
+    return (
+      <BubbleShooterBossGame
+        isActive={isActive}
+        beatDurationMs={beatDurationMs}
+      />
+    );
   }
 
   if (microgame.canvas === "chessCapture") {
@@ -198,7 +249,7 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "snakeApple") {
-    return <SnakeGame microgame={microgame} />;
+    return <SnakeGame isActive={isActive} microgame={microgame} />;
   }
 
   if (microgame.canvas === "starcraftMove") {
@@ -283,7 +334,7 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "nintendogsPet") {
-    return <NintendogsGame microgame={microgame} />;
+    return <NintendogsGame isActive={isActive} />;
   }
 
   if (microgame.canvas === "maplestoryLieDetector") {
@@ -295,7 +346,13 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "minigameExBearMeat") {
-    return <MinigameExGame microgame={microgame} />;
+    return (
+      <MinigameExGame
+        microgame={microgame}
+        isActive={isActive}
+        beatDurationMs={beatDurationMs}
+      />
+    );
   }
 
   if (microgame.canvas === "laytonShapeMatch") {
@@ -303,7 +360,7 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "leagueChampionBan") {
-    return <LeagueChampionBanGame microgame={microgame} />;
+    return <LeagueChampionBanGame microgame={microgame} beatsLeft={beatsLeft} />;
   }
 
   if (microgame.canvas === "luigiMansionHide") {
@@ -364,7 +421,13 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "crazyArcade") {
-    return <CrazyArcadeGame microgame={microgame} />;
+    return (
+      <CrazyArcadeGame
+        microgame={microgame}
+        beatDurationMs={beatDurationMs}
+        isActive={isActive}
+      />
+    );
   }
 
   if (microgame.canvas === "crosswordPuzzle") {
@@ -402,7 +465,13 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "fireAndIceDance") {
-    return <FireAndIceDanceGame microgame={microgame} />;
+    return (
+      <FireAndIceDanceGame
+        microgame={microgame}
+        beatDurationMs={beatDurationMs}
+        isActive={isActive}
+      />
+    );
   }
 
   if (microgame.canvas === "fireBoyWaterGirl") {
@@ -501,9 +570,10 @@ function renderGameCanvas(
 }
 
 export function MicrogameCanvas({
+  beatsLeft,
   beatDurationMs,
   isActive,
   microgame,
 }: GameCanvasProps) {
-  return renderGameCanvas(microgame, beatDurationMs, isActive);
+  return renderGameCanvas(microgame, beatDurationMs, isActive, beatsLeft);
 }

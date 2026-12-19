@@ -29,10 +29,10 @@ export function NanaimoGame({
     player,
     shots,
   } = useNanaimoGame({
-      beatCount: microgame.beatCount,
-      beatDurationMs,
-      isActive,
-    });
+    beatCount: microgame.beatCount,
+    beatDurationMs,
+    isActive,
+  });
   const playerWasHit = failureStartedAt !== null;
 
   return (
@@ -49,6 +49,7 @@ export function NanaimoGame({
           unoptimized
         />
 
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(16,10,38,0.4))]" />
         <div
           aria-hidden="true"
           className={[
@@ -71,6 +72,10 @@ export function NanaimoGame({
             fill
             priority
             sizes="420px"
+            style={{
+              clipPath:
+                "polygon(32% 31%, 39% 26%, 45% 13%, 51% 10%, 65% 10%, 78% 21%, 86% 64%, 81% 85%, 70% 89%, 69% 96%, 49% 96%, 48% 86%, 31% 72%)",
+            }}
             src={BOSS_SRC}
             unoptimized
           />
@@ -79,7 +84,7 @@ export function NanaimoGame({
         {shots.map((shot) => (
           <div
             aria-hidden="true"
-            className="absolute z-30 h-[1.2%] w-[4.2%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-yellow-200 shadow-[0_0_16px_rgba(253,224,71,0.92)]"
+            className="absolute z-30 h-[1.2%] w-[4.2%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-cyan-400/10 via-cyan-200 to-white shadow-[0_0_9px_#36efff]"
             key={shot.id}
             style={{ left: `${shot.x}%`, top: `${shot.y}%` }}
           />
@@ -88,13 +93,13 @@ export function NanaimoGame({
         {bullets.map((bullet) => (
           <div
             aria-hidden="true"
-            className="absolute z-20 aspect-[178/84] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_14px_rgba(253,224,71,0.85)]"
+            className="absolute z-20 aspect-[178/84] -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-500 shadow-[0_0_0_1px_#9a3011,0_0_7px_2px_#ff752b]"
             key={bullet.id}
             style={{
               left: `${bullet.x}%`,
               top: `${bullet.y}%`,
-              transform: `translate(-50%, -50%) rotate(${bullet.rotationDeg}deg)`,
-              width: `${bullet.radius * 2.8}%`,
+              transform: `rotate(${bullet.rotationDeg}deg)`,
+              width: `${bullet.radius * 3.2}%`,
             }}
           >
             <Image
@@ -113,14 +118,15 @@ export function NanaimoGame({
         <div
           aria-hidden="true"
           className={[
-            "absolute z-40 aspect-[2850/1970] -translate-x-1/2 -translate-y-1/2 transition-[filter] duration-100",
+            "absolute z-40 aspect-[2850/1970] transition-[filter] duration-100",
             playerWasHit
               ? "animate-[nanaimo-player-hit-fall_760ms_ease-in_forwards] drop-shadow-[0_0_24px_rgba(248,113,113,0.9)]"
               : hasFailed
-              ? "grayscale brightness-75"
-              : "drop-shadow-[0_0_18px_rgba(34,197,94,0.72)]",
+                ? "grayscale brightness-75"
+                : "drop-shadow-[0_3px_3px_#301429] drop-shadow-[0_0_5px_#fff6ab]",
           ].join(" ")}
           style={{
+            transform: "translate(-50%, -50%)",
             left: `${player.x}%`,
             top: `${player.y}%`,
             width: "9.2%",
@@ -140,23 +146,21 @@ export function NanaimoGame({
 
         <div
           aria-hidden="true"
-          className="absolute bottom-[6.2%] left-1/2 z-50 h-[2.1%] w-[42%] -translate-x-1/2 overflow-hidden rounded-full border border-white/45 bg-black/45"
+          className="absolute left-1/2 top-[4%] z-50 flex -translate-x-1/2 items-center gap-[1vw] rounded-full border-2 border-[#ffda85] bg-[#321e2b]/95 px-[1.3vw] py-[0.6vh] text-[clamp(11px,1.5vw,24px)] font-black whitespace-nowrap text-[#fff2c6] shadow-[0_3px_0_#52291a,0_5px_10px_#21091570]"
         >
-          <div
-            className="h-full bg-gradient-to-r from-lime-300 via-cyan-300 to-fuchsia-300 transition-[width] duration-100"
-            style={{ width: `${elapsedProgress * 100}%` }}
-          />
+          <span className={bossHit ? "text-lime-300" : "text-amber-200"}>
+            {bossHit ? "✓ 명중" : "보스 맞히기"}
+          </span>
+          <div className="relative h-[1.4vh] w-[17vw] overflow-hidden rounded-full bg-[#110f20] ring-1 ring-[#976936]">
+            <div
+              className="absolute inset-0 origin-left rounded-full bg-gradient-to-b from-[#fff987] to-[#fc9827]"
+              style={{ transform: `scaleX(${elapsedProgress})` }}
+            />
+          </div>
+          <span className={bossHit ? "text-white" : "text-[#d1bca3]"}>
+            끝까지 피하기
+          </span>
         </div>
-
-        <div
-          aria-hidden="true"
-          className={[
-            "absolute left-[88.5%] top-[12.2%] z-50 h-[3.3%] w-[8.6%] -translate-x-1/2 rounded-full border border-white/50 transition-colors duration-150",
-            bossHit
-              ? "bg-cyan-300 shadow-[0_0_18px_rgba(103,232,249,0.84)]"
-              : "bg-black/60",
-          ].join(" ")}
-        />
       </div>
     </div>
   );

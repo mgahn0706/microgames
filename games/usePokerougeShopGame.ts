@@ -75,25 +75,30 @@ function getSelectionDelta(key: string) {
 export function usePokerougeShopGame(): Readonly<{
   options: readonly PokerougeShopOption[];
   selectedIndex: number;
+  purchased: boolean;
   selectedOption: PokerougeShopOption;
 }> {
   const hasClearedRef = useRef(false);
+  const [purchased, setPurchased] = useState(false);
   const [options] = useState<readonly PokerougeShopOption[]>(shuffleOptions);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const selectedOption = options[selectedIndex];
 
-  const moveSelection = useCallback((delta: number) => {
-    setSelectedIndex((currentIndex) => {
-      const optionCount = options.length;
-      const nextIndex = (currentIndex + delta + optionCount) % optionCount;
+  const moveSelection = useCallback(
+    (delta: number) => {
+      setSelectedIndex((currentIndex) => {
+        const optionCount = options.length;
+        const nextIndex = (currentIndex + delta + optionCount) % optionCount;
 
-      if (nextIndex !== currentIndex) {
-        playSoundEffect("pokerougeSelect");
-      }
+        if (nextIndex !== currentIndex) {
+          playSoundEffect("pokerougeSelect");
+        }
 
-      return nextIndex;
-    });
-  }, [options.length]);
+        return nextIndex;
+      });
+    },
+    [options.length],
+  );
 
   const submitSelection = useCallback(() => {
     if (hasClearedRef.current || selectedOption.id !== MASTER_BALL_ID) {
@@ -102,6 +107,7 @@ export function usePokerougeShopGame(): Readonly<{
     }
 
     hasClearedRef.current = true;
+    setPurchased(true);
     playSoundEffect("pokerougeBuy");
     dispatchClear();
   }, [selectedOption.id]);
@@ -118,6 +124,7 @@ export function usePokerougeShopGame(): Readonly<{
       event.preventDefault();
       event.stopImmediatePropagation();
 
+      if (hasClearedRef.current) return;
       if (delta !== 0) {
         moveSelection(delta);
         return;
@@ -138,6 +145,7 @@ export function usePokerougeShopGame(): Readonly<{
   return {
     options,
     selectedIndex,
+    purchased,
     selectedOption,
   };
 }

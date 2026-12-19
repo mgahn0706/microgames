@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -456,7 +457,7 @@ export function useChessGameCanvas() {
       return;
     }
 
-    const captureAudio = new Audio(CAPTURE_SOUND_SRC);
+    const captureAudio = gameClock.createAudio(CAPTURE_SOUND_SRC);
     const images = loadImages();
     const pixelRatio = window.devicePixelRatio || 1;
     let animationFrame = 0;
@@ -549,7 +550,7 @@ export function useChessGameCanvas() {
 
     const render = () => {
       drawScene(context, images, stateRef.current, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -559,10 +560,10 @@ export function useChessGameCanvas() {
     canvas.addEventListener("pointermove", handlePointerMove);
     canvas.addEventListener("pointerup", finishDrag);
     canvas.addEventListener("pointercancel", finishDrag);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       canvas.removeEventListener("pointerdown", handlePointerDown);
       canvas.removeEventListener("pointermove", handlePointerMove);

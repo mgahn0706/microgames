@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -93,14 +94,14 @@ export function useSquidGameBossGame({
       return;
     }
 
-    const audio = new Audio(JINGLE_PATH);
+    const audio = gameClock.createAudio(JINGLE_PATH);
 
     audio.preload = "auto";
     audioRef.current = audio;
 
     const clearCycleTimer = () => {
       if (cycleTimerRef.current !== null) {
-        window.clearTimeout(cycleTimerRef.current);
+        gameClock.clearTimeout(cycleTimerRef.current);
         cycleTimerRef.current = null;
       }
     };
@@ -127,7 +128,7 @@ export function useSquidGameBossGame({
       void audio.play().catch(() => {});
       setCurrentPhase("green");
 
-      cycleTimerRef.current = window.setTimeout(() => {
+      cycleTimerRef.current = gameClock.setTimeout(() => {
         setCurrentPhase("red");
 
         if (isHoldingRef.current) {
@@ -135,7 +136,7 @@ export function useSquidGameBossGame({
           return;
         }
 
-        cycleTimerRef.current = window.setTimeout(() => {
+        cycleTimerRef.current = gameClock.setTimeout(() => {
           if (resolvedRef.current) {
             return;
           }
@@ -143,14 +144,14 @@ export function useSquidGameBossGame({
           setCurrentPhase("waiting");
           const gapMs =
             getRandomBetween(MIN_GAP_BEATS, MAX_GAP_BEATS) * beatDurationMs;
-          cycleTimerRef.current = window.setTimeout(startCycle, gapMs);
+          cycleTimerRef.current = gameClock.setTimeout(startCycle, gapMs);
         }, redDurationMs);
       }, greenDurationMs);
     };
 
     const initialDelayMs =
       getRandomBetween(MIN_GAP_BEATS, MAX_GAP_BEATS) * beatDurationMs;
-    cycleTimerRef.current = window.setTimeout(startCycle, initialDelayMs);
+    cycleTimerRef.current = gameClock.setTimeout(startCycle, initialDelayMs);
 
     const handlePointerDown = (event: PointerEvent) => {
       event.preventDefault();
@@ -196,7 +197,7 @@ export function useSquidGameBossGame({
     }
 
     const moveDurationMs = MOVE_DURATION_BEATS * beatDurationMs;
-    let previousTimestamp = window.performance.now();
+    let previousTimestamp = gameClock.now();
 
     const update = (timestamp: number) => {
       const deltaMs = Math.min(timestamp - previousTimestamp, 50);
@@ -227,14 +228,14 @@ export function useSquidGameBossGame({
         }
       }
 
-      frameRef.current = window.requestAnimationFrame(update);
+      frameRef.current = gameClock.requestAnimationFrame(update);
     };
 
-    frameRef.current = window.requestAnimationFrame(update);
+    frameRef.current = gameClock.requestAnimationFrame(update);
 
     return () => {
       if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
+        gameClock.cancelAnimationFrame(frameRef.current);
       }
     };
   }, [beatDurationMs, isActive, setCurrentPhase]);

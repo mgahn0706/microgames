@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import type { ChangeEvent, CompositionEvent, RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -117,7 +118,7 @@ export function useAnimalFarmBossGame(): Readonly<{
       input.blur();
     }
 
-    advanceTimerRef.current = window.setTimeout(() => {
+    advanceTimerRef.current = gameClock.setTimeout(() => {
       setCurrentStageIndex((nextStageIndex) => nextStageIndex + 1);
       setIsAdvancingStage(false);
     }, STAGE_ADVANCE_DELAY_MS);
@@ -140,7 +141,7 @@ export function useAnimalFarmBossGame(): Readonly<{
     },
     onCompositionEnd: () => {
       isComposingRef.current = false;
-      window.requestAnimationFrame(syncTypedValueFromInput);
+      gameClock.requestAnimationFrame(syncTypedValueFromInput);
     },
     onCompositionStart: () => {
       isComposingRef.current = true;
@@ -156,7 +157,7 @@ export function useAnimalFarmBossGame(): Readonly<{
   useEffect(() => {
     return () => {
       if (advanceTimerRef.current !== null) {
-        window.clearTimeout(advanceTimerRef.current);
+        gameClock.clearTimeout(advanceTimerRef.current);
       }
     };
   }, []);

@@ -1,3 +1,4 @@
+import { gameClock } from "@/lib/gameClock";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 import { useEffect, useRef } from "react";
 import {
@@ -5,7 +6,8 @@ import {
   MICROGAME_FAILURE_EVENT,
 } from "@/hooks/useMicrogameInput";
 
-// Music starts half a beat after the second whistle.
+// round.mp3 aligns the 119 BPM recording to 120 BPM before mixing the cues.
+// The pickup starts halfway through whistle two. The first attack lands on count 1.
 const INTRO = 2;
 const JUMP_AT = INTRO + 6;
 const CATCH_AT = JUMP_AT + 1;
@@ -230,19 +232,41 @@ function paint(
   sprite(3494, caught ? 16 : 180, 150, 122, 150, 505 - 32 * cheer, 92, 74);
   c.save();
   c.translate(540, 428 - 26 * cheer);
-  if (beat >= INTRO && beat < INTRO + 1) {
+  const throwing = beat >= INTRO && beat < INTRO + 1;
+  if (throwing) {
     sprite(12, 10, 365, 582, -42, -95, 64, 96);
   } else {
     sprite(406, 12, 295, 478, -28, -81, 50, 81);
   }
   if (caught) sprite(3070, 10, 195, 222, -17, -115, 38, 44);
   else if (missed) sprite(3070, 510, 195, 222, -18, -108, 38, 44);
-  else sprite(3070, 253, 195, 222, -17, -115, 38, 44);
+  else {
+    sprite(3070, 253, 195, 222, -17, -115, 38, 44);
+    if (throwing) {
+      // Use only the open mouth from the adjacent face, keeping the eyes fixed.
+      c.save();
+      c.translate(0.8, -80.4);
+      c.rotate(0.16);
+      c.beginPath();
+      c.moveTo(-4, -3.5);
+      c.lineTo(4, -1.3);
+      c.lineTo(4, 3.3);
+      c.lineTo(-4, 3.3);
+      c.closePath();
+      c.clip();
+      sprite(3345, 389, 55, 45, -4, -3.3, 8, 6.6);
+      c.restore();
+    }
+  }
   c.restore();
   if (intro) {
-    sprite(1370, 430, 278, 201, 566, 220, 148, 107);
-    if (beat < 1) sprite(3756, 10, 108, 125, 611, 241, 54, 64);
-    else sprite(3480, 513, 153, 127, 605, 243, 70, 58);
+    c.save();
+    c.translate(566, 327);
+    c.scale(0.8, 0.8);
+    sprite(1370, 430, 278, 201, 0, -107, 148, 107);
+    if (beat < 1) sprite(3756, 10, 108, 125, 45, -86, 54, 64);
+    else sprite(3480, 513, 153, 127, 39, -84, 70, 58);
+    c.restore();
   }
   const airborne = attemptedAt === null ? 0 : Math.max(0, beat - attemptedAt);
   // Every valid jump peaks on count eight, even for slightly early or late input.
@@ -339,12 +363,12 @@ export function useDiscDogGame(beatDurationMs: number, isActive: boolean) {
       Promise.all([sky.decode(), islands.decode(), planet.decode()])
         .then(() => drawLandscape(layer, sky, islands, planet))
         .catch(console.error);
-    const start = performance.now();
+    const start = gameClock.now();
     let result: "caught" | "miss" | null = null;
     let attemptedAt: number | null = null;
     let frame = 0;
     const elapsed = () =>
-      isActive ? (performance.now() - start) / beatDurationMs : 0;
+      isActive ? (gameClock.now() - start) / beatDurationMs : 0;
 
     function press(e: KeyboardEvent) {
       if (!isActive || e.code !== "Space" || e.repeat || result) return;
@@ -377,12 +401,12 @@ export function useDiscDogGame(beatDurationMs: number, isActive: boolean) {
         window.dispatchEvent(new Event(MICROGAME_FAILURE_EVENT));
       }
       paint(c, landscape, sheet, beat, result, attemptedAt);
-      frame = requestAnimationFrame(render);
+      frame = gameClock.requestAnimationFrame(render);
     };
     render();
     window.addEventListener("keydown", press);
     return () => {
-      cancelAnimationFrame(frame);
+      gameClock.cancelAnimationFrame(frame);
       window.removeEventListener("keydown", press);
     };
   }, [beatDurationMs, isActive]);

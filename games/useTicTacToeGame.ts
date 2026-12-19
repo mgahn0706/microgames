@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -47,7 +48,7 @@ function dispatchFailure() {
 }
 
 function createAudio() {
-  const audio = new Audio(SCRIBBLE_SOUND);
+  const audio = gameClock.createAudio(SCRIBBLE_SOUND);
 
   audio.preload = "auto";
   audio.volume = 0.72;
@@ -164,7 +165,7 @@ export function useTicTacToeGame({
       return;
     }
 
-    window.clearTimeout(drawResetTimerRef.current);
+    gameClock.clearTimeout(drawResetTimerRef.current);
     drawResetTimerRef.current = null;
   }, []);
 
@@ -192,7 +193,7 @@ export function useTicTacToeGame({
       }
 
       if (isBoardFull(nextBoard)) {
-        drawResetTimerRef.current = window.setTimeout(() => {
+        drawResetTimerRef.current = gameClock.setTimeout(() => {
           resetBoardForDraw();
         }, DRAW_RESET_DELAY_MS);
         return true;
@@ -235,7 +236,7 @@ export function useTicTacToeGame({
       return;
     }
 
-    const aiTimer = window.setTimeout(() => {
+    const aiTimer = gameClock.setTimeout(() => {
       const cellIndex = pickRandomMove(latestBoardRef.current);
 
       if (
@@ -261,7 +262,7 @@ export function useTicTacToeGame({
     }, AI_MOVE_DELAY_MS);
 
     return () => {
-      window.clearTimeout(aiTimer);
+      gameClock.clearTimeout(aiTimer);
     };
   }, [isActive, resolveBoard, status, turn]);
 

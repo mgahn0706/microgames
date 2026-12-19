@@ -51,15 +51,19 @@ function createRunePattern(excludedPattern?: RunePattern) {
 
 export function useMaplestoryRuneGame(): Readonly<{
   effectKey: number;
+  resetKey: number;
   pattern: RunePattern;
   progress: number;
 }> {
   const hasClearedRef = useRef(false);
   const [effectKey, setEffectKey] = useState(0);
+  const [resetKey, setResetKey] = useState(0);
   const [pattern, setPattern] = useState<RunePattern>(createRunePattern);
   const [progress, setProgress] = useState(0);
 
   const resetPattern = useCallback((currentPattern: RunePattern) => {
+    setResetKey((key) => key + 1);
+    setEffectKey(0);
     setPattern(createRunePattern(currentPattern));
     setProgress(0);
   }, []);
@@ -114,6 +118,7 @@ export function useMaplestoryRuneGame(): Readonly<{
 
   return {
     effectKey,
+    resetKey,
     pattern,
     progress,
   };

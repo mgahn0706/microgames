@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { MicroscopePanel } from "./MicroscopePanel";
 import { useEffect, useState } from "react";
 import { ScoreSubmissionPanel } from "@/components/ranking/ScoreSubmissionPanel";
 import {
@@ -9,30 +9,17 @@ import {
   CHALLENGE_MODE_OPTIONS,
   type ChallengeModes,
 } from "@/data/challengeModes";
-import {
-  MICROGAMES,
-  getMicrogameFormInstruction,
-  type Microgame,
-} from "@/data/microgames";
 import type { PreloadStatus } from "@/hooks/useGameScreenFlow";
 import { useBgmTrack } from "@/hooks/useBgmTrack";
 import { useBgmThemeSelection } from "@/hooks/useBgmThemeSelection";
 import { useGameSetupTransition } from "@/hooks/useGameSetupTransition";
 import { useLoadingScreenCarousel } from "@/hooks/useLoadingScreenCarousel";
-import { usePracticeSpeedMultiplierState } from "@/hooks/usePracticeSpeedMultiplierState";
 import { useSynchronizedRhythm } from "@/hooks/useSynchronizedRhythm";
 import {
   bgmLibrary,
   GAME_OVER_DURATION_MS,
   unlockBgmLibrary,
 } from "@/lib/bgmLibrary";
-import {
-  formatPracticeSpeedMultiplier,
-  MAX_PRACTICE_SPEED_MULTIPLIER,
-  MIN_PRACTICE_SPEED_MULTIPLIER,
-  normalizePracticeSpeedMultiplier,
-  PRACTICE_SPEED_STEP,
-} from "@/lib/practiceSpeed";
 import { FixedLivesOverlay } from "./FixedLivesOverlay";
 import { MAIN_SCREEN_EXIT_MS } from "./gameFlowConstants";
 import { HomeHeader, type HomeView } from "./HomeHeader";
@@ -306,104 +293,6 @@ function HowToPlayPanel() {
   );
 }
 
-function getMicrogamePracticeHref(
-  microgame: Microgame,
-  practiceSpeedMultiplier: number,
-) {
-  const speed = formatPracticeSpeedMultiplier(practiceSpeedMultiplier);
-
-  return `/microscope/${microgame.id}?speed=${speed}`;
-}
-
-function MicroscopePanel() {
-  const [practiceSpeedMultiplier, setPracticeSpeedMultiplier] =
-    usePracticeSpeedMultiplierState();
-
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-lg font-black leading-none text-cyan-50/90 sm:text-xl">
-          게임 도감
-        </h1>
-        <div className="flex w-full items-center gap-2 sm:w-[22rem]">
-          <p className="grid shrink-0 place-items-center whitespace-nowrap rounded border border-cyan-100/15 bg-black/25 px-2 py-1 text-xs font-black text-cyan-50/85">
-            {MICROGAMES.length}/{MICROGAMES.length}
-          </p>
-          <label className="min-w-0 flex-1 rounded border border-cyan-100/15 bg-black/25 px-2 py-1.5">
-            <span className="flex items-center justify-between gap-2 text-[0.62rem] font-black uppercase tracking-normal text-cyan-100/70">
-              <span>연습 속도</span>
-              <span className="text-[0.68rem] text-white/85">
-                x{formatPracticeSpeedMultiplier(practiceSpeedMultiplier)}
-              </span>
-            </span>
-            <input
-              aria-label="연습 게임 속도"
-              className="mt-1 h-1.5 w-full accent-cyan-200"
-              max={MAX_PRACTICE_SPEED_MULTIPLIER}
-              min={MIN_PRACTICE_SPEED_MULTIPLIER}
-              onChange={(event) => {
-                setPracticeSpeedMultiplier(
-                  normalizePracticeSpeedMultiplier(
-                    Number.parseFloat(event.target.value),
-                  ),
-                );
-              }}
-              step={PRACTICE_SPEED_STEP}
-              type="range"
-              value={practiceSpeedMultiplier}
-            />
-          </label>
-        </div>
-      </div>
-      <div className="grid gap-px overflow-hidden rounded border border-cyan-100/15 bg-white/10 sm:grid-cols-4 lg:grid-cols-10">
-        {MICROGAMES.map((microgame) => {
-          const formInstruction = getMicrogameFormInstruction(microgame);
-          return (
-            <Link
-              aria-label={`${microgame.title} 연습하기`}
-              className="block"
-              href={getMicrogamePracticeHref(
-                microgame,
-                practiceSpeedMultiplier,
-              )}
-              key={microgame.id}
-            >
-              <article className="grid h-full min-h-22 grid-rows-[40px_1fr] gap-0.5 bg-slate-950/90 p-1 transition hover:bg-cyan-950/90">
-                <div className="relative mx-auto size-10 overflow-hidden rounded border border-white/10 bg-slate-950">
-                  <Image
-                    alt={microgame.microscope.imageAlt}
-                    className="size-full object-cover opacity-100"
-                    decoding="async"
-                    height={40}
-                    sizes="40px"
-                    src={microgame.microscope.imageSrc}
-                    width={40}
-                  />
-                </div>
-                <div className="min-w-0 text-center">
-                  <div className="flex min-w-0 items-baseline justify-center gap-1">
-                    <h2 className="line-clamp-2 min-w-0 text-[0.68rem] font-black leading-[1.05] text-white">
-                      {microgame.title}
-                    </h2>
-                    {microgame.type === "boss" ? (
-                      <span className="relative -top-px shrink-0 rounded border border-amber-200/40 px-1 py-px text-[0.52rem] font-black uppercase tracking-normal text-amber-50">
-                        Boss
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mx-auto mt-0.5 max-w-full truncate text-[0.56rem] font-black leading-none text-cyan-50/62">
-                    {formInstruction.title}
-                  </p>
-                </div>
-              </article>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function renderHomeView(
   challengeModes: ChallengeModes,
   homeView: HomeView,
@@ -491,10 +380,10 @@ export function MainScreen({
     >
       <HomeHeader currentView={homeView} isStarting={isStarting} />
       <div
-        className={`mt-16 rounded-lg border border-cyan-100/70 bg-black/55 shadow-[0_0_32px_rgba(103,232,249,0.18)] ${
+        className={`border shadow-[0_0_32px_rgba(103,232,249,0.18)] ${
           homeView === "microscope"
-            ? "max-h-[calc(100vh-5rem)] overflow-y-auto p-3 sm:p-4"
-            : "p-6 backdrop-blur-sm sm:p-8"
+            ? "fixed inset-x-2 top-20 bottom-3 mx-auto max-w-[1500px] overflow-hidden rounded-xl border-cyan-200/25 bg-[#080f22]/95 sm:inset-x-5"
+            : "mt-16 rounded-lg border-cyan-100/70 bg-black/55 p-6 backdrop-blur-sm sm:p-8"
         } ${isStarting ? "main-screen-exit-up" : ""}`}
       >
         {renderHomeView(

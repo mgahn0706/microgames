@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef, type RefObject } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
@@ -320,7 +321,7 @@ export function useUndertaleMouseGameCanvas(
           canvasHeight / 2,
           32,
         );
-        animationFrame = window.requestAnimationFrame(render);
+        animationFrame = gameClock.requestAnimationFrame(render);
         return;
       }
 
@@ -395,7 +396,7 @@ export function useUndertaleMouseGameCanvas(
         );
       }
 
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
@@ -411,11 +412,11 @@ export function useUndertaleMouseGameCanvas(
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
     window.addEventListener("resize", resizeCanvas);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });
       window.removeEventListener("resize", resizeCanvas);

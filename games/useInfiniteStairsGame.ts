@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -68,7 +69,7 @@ export function useInfiniteStairsGame(): Readonly<{
       if (direction !== expectedDirection) {
         hasResolvedRef.current = true;
         setFailed(true);
-        failureTimerRef.current = window.setTimeout(() => {
+        failureTimerRef.current = gameClock.setTimeout(() => {
           failureTimerRef.current = null;
           dispatchFailure();
         }, FAILURE_FEEDBACK_DELAY_MS);
@@ -119,7 +120,7 @@ export function useInfiniteStairsGame(): Readonly<{
         return;
       }
 
-      window.clearTimeout(failureTimerRef.current);
+      gameClock.clearTimeout(failureTimerRef.current);
     },
     [],
   );

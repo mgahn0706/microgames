@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 import {
@@ -38,7 +39,7 @@ function dispatchFailure() {
 }
 
 function createClickAudio() {
-  const audio = new Audio(CLICK_SOUND_SRC);
+  const audio = gameClock.createAudio(CLICK_SOUND_SRC);
 
   audio.preload = "auto";
   audio.volume = 0.82;
@@ -121,10 +122,10 @@ export function useSubmitAssignmentGame(): Readonly<{
     setResult(nextResult);
 
     if (resultTimerRef.current !== null) {
-      window.clearTimeout(resultTimerRef.current);
+      gameClock.clearTimeout(resultTimerRef.current);
     }
 
-    resultTimerRef.current = window.setTimeout(() => {
+    resultTimerRef.current = gameClock.setTimeout(() => {
       if (nextResult === "success") {
         dispatchClear();
       } else {
@@ -179,7 +180,7 @@ export function useSubmitAssignmentGame(): Readonly<{
 
     return () => {
       if (resultTimerRef.current !== null) {
-        window.clearTimeout(resultTimerRef.current);
+        gameClock.clearTimeout(resultTimerRef.current);
       }
     };
   }, []);

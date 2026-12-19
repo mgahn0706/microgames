@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -504,7 +505,7 @@ export function useAppleGameCanvas() {
             !selectedApples.some((selected) => selected.id === apple.id),
         );
         state.drag = null;
-        window.setTimeout(dispatchClear, 140);
+        gameClock.setTimeout(dispatchClear, 140);
         return;
       }
 
@@ -520,7 +521,7 @@ export function useAppleGameCanvas() {
         canvasWidth,
         canvasHeight,
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -541,11 +542,11 @@ export function useAppleGameCanvas() {
     window.addEventListener("pointerup", resolveSelection);
     window.addEventListener("pointercancel", resolveSelection);
     window.addEventListener("resize", resizeCanvas);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("pointerdown", handlePointerDown, {
         capture: true,
       });

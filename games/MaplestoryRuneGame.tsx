@@ -7,6 +7,8 @@ import {
   useMaplestoryRuneGame,
 } from "@/games/useMaplestoryRuneGame";
 
+import styles from "./MaplestoryRuneGame.module.css";
+
 const RUNE_DIRECTION_ASSETS = {
   down: "/games/maple-story-rune/images/down.png",
   left: "/games/maple-story-rune/images/lefr.png",
@@ -19,7 +21,7 @@ export function MaplestoryRuneGame({
 }: Readonly<{ microgame: Microgame }>) {
   void microgame;
 
-  const { effectKey, pattern, progress } = useMaplestoryRuneGame();
+  const { effectKey, resetKey, pattern, progress } = useMaplestoryRuneGame();
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#0f172a]">
@@ -48,6 +50,14 @@ export function MaplestoryRuneGame({
             src="/games/maple-story-rune/images/rune.webp"
             unoptimized
           />
+          {resetKey > 0 && progress === 0 && (
+            <div key={resetKey} aria-hidden="true" className={styles.burst}>
+              {Array.from({ length: 16 }, (_, i) => (
+                <span key={i} style={{ rotate: `${i * 22.5}deg` }} />
+              ))}
+              <strong>다시!</strong>
+            </div>
+          )}
           {effectKey > 0 ? (
             <div
               aria-hidden="true"
@@ -61,6 +71,9 @@ export function MaplestoryRuneGame({
         </div>
       </div>
       <div className="absolute left-1/2 top-[12%] flex -translate-x-1/2 items-center gap-[clamp(0.75rem,1.7vw,1.45rem)] rounded-md border border-white/30 bg-black/45 px-[clamp(0.9rem,2vw,1.7rem)] py-[clamp(0.65rem,1.6vw,1.15rem)] shadow-[0_0_24px_rgba(168,85,247,0.24)] backdrop-blur-sm">
+        {resetKey > 0 && progress === 0 && (
+          <div key={resetKey} aria-hidden="true" className={styles.flash} />
+        )}
         {pattern.map((direction, index) => (
           <div
             className={`relative aspect-square w-[clamp(5.2rem,11vw,9.2rem)] transition duration-150 ${

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -217,7 +218,7 @@ export function useWordleBossGame(): Readonly<{
       return;
     }
 
-    window.clearTimeout(messageTimerRef.current);
+    gameClock.clearTimeout(messageTimerRef.current);
     messageTimerRef.current = null;
   }, []);
 
@@ -225,7 +226,7 @@ export function useWordleBossGame(): Readonly<{
     (nextMessage: string) => {
       clearMessageTimer();
       setMessage(nextMessage);
-      messageTimerRef.current = window.setTimeout(() => {
+      messageTimerRef.current = gameClock.setTimeout(() => {
         setMessage("");
         messageTimerRef.current = null;
       }, MESSAGE_DURATION_MS);
@@ -271,7 +272,7 @@ export function useWordleBossGame(): Readonly<{
     }
 
     showMessage("New word");
-    resetTimerRef.current = window.setTimeout(() => {
+    resetTimerRef.current = gameClock.setTimeout(() => {
       resetTimerRef.current = null;
       resetBoard(targetWord);
     }, RESET_DELAY_MS);
@@ -339,7 +340,7 @@ export function useWordleBossGame(): Readonly<{
       clearMessageTimer();
 
       if (resetTimerRef.current !== null) {
-        window.clearTimeout(resetTimerRef.current);
+        gameClock.clearTimeout(resetTimerRef.current);
       }
     },
     [clearMessageTimer],

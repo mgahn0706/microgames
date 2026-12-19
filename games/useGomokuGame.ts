@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import type { RefObject } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -17,117 +18,34 @@ export type GomokuStone = Readonly<
   }
 >;
 
-type GomokuCase = Readonly<{
-  target: GomokuPoint;
-  stones: readonly GomokuStone[];
-}>;
-
 const STONE_PLACED_SOUND_SRC = "/games/gomoku/sounds/stone-placed.mp3";
-const GOMOKU_CASES = [
-  {
-    target: { column: 11, row: 9 },
-    stones: [
-      { color: "white", column: 7, row: 9 },
-      { color: "white", column: 8, row: 9 },
-      { color: "white", column: 9, row: 9 },
-      { color: "white", column: 10, row: 9 },
-      { color: "black", column: 6, row: 8 },
-      { color: "black", column: 8, row: 8 },
-      { color: "black", column: 10, row: 8 },
-      { color: "black", column: 12, row: 8 },
-      { color: "black", column: 6, row: 10 },
-      { color: "black", column: 7, row: 10 },
-      { color: "black", column: 9, row: 10 },
-      { color: "black", column: 10, row: 10 },
-      { color: "black", column: 12, row: 10 },
-    ],
-  },
-  {
-    target: { column: 9, row: 11 },
-    stones: [
-      { color: "white", column: 9, row: 7 },
-      { color: "white", column: 9, row: 8 },
-      { color: "white", column: 9, row: 9 },
-      { color: "white", column: 9, row: 10 },
-      { color: "black", column: 8, row: 6 },
-      { color: "black", column: 10, row: 6 },
-      { color: "black", column: 8, row: 8 },
-      { color: "black", column: 10, row: 8 },
-      { color: "black", column: 8, row: 10 },
-      { color: "black", column: 10, row: 10 },
-      { color: "black", column: 8, row: 12 },
-      { color: "black", column: 10, row: 12 },
-    ],
-  },
-  {
-    target: { column: 11, row: 11 },
-    stones: [
-      { color: "white", column: 7, row: 7 },
-      { color: "white", column: 8, row: 8 },
-      { color: "white", column: 9, row: 9 },
-      { color: "white", column: 10, row: 10 },
-      { color: "black", column: 7, row: 8 },
-      { color: "black", column: 8, row: 7 },
-      { color: "black", column: 9, row: 8 },
-      { color: "black", column: 8, row: 10 },
-      { color: "black", column: 10, row: 9 },
-      { color: "black", column: 11, row: 10 },
-      { color: "black", column: 10, row: 12 },
-      { color: "black", column: 12, row: 10 },
-    ],
-  },
-  {
-    target: { column: 11, row: 7 },
-    stones: [
-      { color: "white", column: 7, row: 11 },
-      { color: "white", column: 8, row: 10 },
-      { color: "white", column: 9, row: 9 },
-      { color: "white", column: 10, row: 8 },
-      { color: "black", column: 7, row: 10 },
-      { color: "black", column: 8, row: 11 },
-      { color: "black", column: 8, row: 9 },
-      { color: "black", column: 10, row: 9 },
-      { color: "black", column: 9, row: 7 },
-      { color: "black", column: 11, row: 8 },
-      { color: "black", column: 10, row: 6 },
-      { color: "black", column: 12, row: 8 },
-    ],
-  },
-  {
-    target: { column: 8, row: 8 },
-    stones: [
-      { color: "white", column: 6, row: 8 },
-      { color: "white", column: 7, row: 8 },
-      { color: "white", column: 9, row: 8 },
-      { color: "white", column: 10, row: 8 },
-      { color: "black", column: 6, row: 7 },
-      { color: "black", column: 7, row: 7 },
-      { color: "black", column: 9, row: 7 },
-      { color: "black", column: 10, row: 7 },
-      { color: "black", column: 6, row: 9 },
-      { color: "black", column: 8, row: 9 },
-      { color: "black", column: 10, row: 9 },
-      { color: "black", column: 11, row: 9 },
-    ],
-  },
-  {
-    target: { column: 12, row: 6 },
-    stones: [
-      { color: "white", column: 12, row: 4 },
-      { color: "white", column: 12, row: 5 },
-      { color: "white", column: 12, row: 7 },
-      { color: "white", column: 12, row: 8 },
-      { color: "black", column: 11, row: 4 },
-      { color: "black", column: 13, row: 4 },
-      { color: "black", column: 11, row: 5 },
-      { color: "black", column: 13, row: 5 },
-      { color: "black", column: 11, row: 7 },
-      { color: "black", column: 13, row: 7 },
-      { color: "black", column: 11, row: 8 },
-      { color: "black", column: 13, row: 8 },
-    ],
-  },
-] satisfies readonly GomokuCase[];
+// Board coordinates skip I. Black opens and blocks one of White's threats last.
+const OPENINGS = [
+  "K10 L10 L9 M8 K9 K8 J9 H9 M9 N9 J8 J10 L8 L7 O10 L11 K6 G8 K11 K12 F7 M10 O8",
+  "K10 K11 J11 L9 J10 L10 L8 J12 M9 K9 H13 K7 J8 J9 H9 K8 K6 J7 H6 M10 N11 L11 K12 H10 G11 L7 M6 H7 G7",
+  "K10 L10 L11 J9 L9 K8 M8 J11 N7 O6 K11 J10 J8 J12 J13 K9 K12 H14 M10 N9 K13 K14 M9 M7 H10 L8 N6",
+  "K10 L11 K9 L10 K11 K12 K8 K7 L9 L12 M9 L13 L14 N9 J9 H9 M10 J7 N11 O12 M14 L7 M7 M8 K6 H7 G7 J12 O10 H12 M12",
+  "K10 J10 K11 K9 L8 J11 J9 H8 H11 H10 K12 K13 L12 J12 J13 M13 H14 L11 G15 F16 L13 L14 K14 M12 K15 M15 N16 M14 M11",
+  "K10 L11 M10 L10 L9 J11 N11 K8 O12 P13 K11 J10 K12 K13 J9 J12 J13 K9 L14 L8 M7 H11 G12 J8 M11 G10 F9 M8 N8",
+  "K10 K9 J11 L9 M9 L10 J9 L11 L8 L12 L13 J10 K7 J6 N10 O11 K12 H10 M14 N15 M13 M15 O15 K11 H9 J8 H7 M11 N12",
+] as const;
+
+function createPosition(): readonly GomokuStone[] {
+  const moves = OPENINGS[Math.floor(Math.random() * OPENINGS.length)];
+  const swapAxes = Math.random() < 0.5;
+  const flipX = Math.random() < 0.5;
+  const flipY = Math.random() < 0.5;
+  return moves.split(" ").map((move, index) => {
+    const x = "ABCDEFGHJKLMNOPQRST".indexOf(move[0]);
+    const y = 19 - Number(move.slice(1));
+    const [column, row] = swapAxes ? [y, x] : [x, y];
+    return {
+      column: flipX ? 18 - column : column,
+      row: flipY ? 18 - row : row,
+      color: index % 2 === 0 ? "black" : "white",
+    };
+  });
+}
 
 function dispatchClear() {
   window.dispatchEvent(new CustomEvent(MICROGAME_CLEAR_EVENT));
@@ -199,7 +117,7 @@ function createsFiveInARow(
 
 function playStoneSound(audioRef: RefObject<HTMLAudioElement | null>) {
   if (!audioRef.current) {
-    audioRef.current = new Audio(STONE_PLACED_SOUND_SRC);
+    audioRef.current = gameClock.createAudio(STONE_PLACED_SOUND_SRC);
   }
 
   audioRef.current.currentTime = 0;
@@ -211,20 +129,17 @@ function playStoneSound(audioRef: RefObject<HTMLAudioElement | null>) {
 export function useGomokuGame() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const hasResolvedRef = useRef(false);
-  const [gomokuCase] = useState(
-    () => GOMOKU_CASES[Math.floor(Math.random() * GOMOKU_CASES.length)],
-  );
+  const [position] = useState(createPosition);
   const [placedStone, setPlacedStone] = useState<GomokuStone | null>(null);
 
   const stones = useMemo(
-    () =>
-      placedStone ? [...gomokuCase.stones, placedStone] : gomokuCase.stones,
-    [gomokuCase.stones, placedStone],
+    () => (placedStone ? [...position, placedStone] : position),
+    [position, placedStone],
   );
 
   const playAtPoint = useCallback(
     (point: GomokuPoint) => {
-      if (hasResolvedRef.current || isOccupied(point, gomokuCase.stones)) {
+      if (hasResolvedRef.current || isOccupied(point, position)) {
         return;
       }
 
@@ -237,13 +152,11 @@ export function useGomokuGame() {
       setPlacedStone(nextStone);
       playStoneSound(audioRef);
 
-      if (
-        createsFiveInARow(point, [...gomokuCase.stones, nextStone], "white")
-      ) {
+      if (createsFiveInARow(point, [...position, nextStone], "white")) {
         dispatchClear();
       }
     },
-    [gomokuCase.stones],
+    [position],
   );
 
   return {

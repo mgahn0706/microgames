@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { paintFactory } from "./poppyFactory";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -372,7 +373,7 @@ export function usePoppyPlaytimeGameCanvas(gameBeatCount: number) {
         canvasHeight,
         clamp((phaseDurationMs - state.elapsedMs) / phaseDurationMs, 0, 1),
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -381,10 +382,10 @@ export function usePoppyPlaytimeGameCanvas(gameBeatCount: number) {
     canvas.addEventListener("pointerdown", handlePointerDown);
     canvas.addEventListener("pointerup", stopScan);
     canvas.addEventListener("pointercancel", stopScan);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       canvas.removeEventListener("pointerdown", handlePointerDown);
       canvas.removeEventListener("pointerup", stopScan);

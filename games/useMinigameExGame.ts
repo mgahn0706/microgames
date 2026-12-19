@@ -1,18 +1,20 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
 export type BearNumber = 1 | 2 | 3;
 
 type GamePlan = Readonly<{
   answer: BearNumber;
+  counts: readonly number[];
   sequence: readonly (readonly BearNumber[])[];
 }>;
 
 const BEAR_EAT_SOUND_SRC = "/games/minigame-ex/sounds/bear-eat-meat.mp3";
-const DEFAULT_BEAT_DURATION_MS = 500;
+export const BEAR_REVEAL_MS = 1000;
 const EATING_EVENT_COUNT = 4;
 const EATING_PHASE_BEATS = 8;
 const EATING_START_OFFSET_BEATS = 0.75;
@@ -24,24 +26,8 @@ function dispatchClear() {
   window.dispatchEvent(new CustomEvent(MICROGAME_CLEAR_EVENT));
 }
 
-function getBeatDurationMs(element: HTMLElement | null) {
-  if (!element) {
-    return DEFAULT_BEAT_DURATION_MS;
-  }
-
-  const rawDuration = window
-    .getComputedStyle(element)
-    .getPropertyValue("--game-rhythm-duration")
-    .trim();
-  const parsedDuration = Number.parseFloat(rawDuration);
-
-  return Number.isFinite(parsedDuration) && parsedDuration > 0
-    ? parsedDuration
-    : DEFAULT_BEAT_DURATION_MS;
-}
-
 function playEatSound() {
-  const audio = new Audio(BEAR_EAT_SOUND_SRC);
+  const audio = gameClock.createAudio(BEAR_EAT_SOUND_SRC);
 
   audio.volume = 0.88;
   audio.play().catch((error: unknown) => {
@@ -134,6 +120,7 @@ function createGamePlan() {
 
   return {
     answer,
+    counts: counts.map(({ count }) => count),
     sequence: shuffleItems(sequence),
   } satisfies GamePlan;
 }
@@ -150,61 +137,33 @@ function parseBearNumberKey(event: KeyboardEvent) {
   return null;
 }
 
-export function useMinigameExGame(): Readonly<{
-  activeEatingBears: readonly BearNumber[];
-  chooseBear: (bearNumber: BearNumber) => void;
-  containerRef: RefObject<HTMLDivElement | null>;
-  correctBear: BearNumber | null;
-  hasFailed: boolean;
-  isChoosing: boolean;
-  wrongBear: BearNumber | null;
-}> {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+export function useMinigameExGame(
+  isActive: boolean,
+  beatDurationMs: number,
+  beatCount: number,
+) {
   const hasResolvedRef = useRef(false);
-  const wrongFeedbackTimerRef = useRef<number | null>(null);
   const [activeEatingBears, setActiveEatingBears] = useState<
     readonly BearNumber[]
   >([]);
-  const [correctBear, setCorrectBear] = useState<BearNumber | null>(null);
   const [gamePlan] = useState(createGamePlan);
-  const [hasFailed, setHasFailed] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
-  const [wrongBear, setWrongBear] = useState<BearNumber | null>(null);
+  const [choice, setChoice] = useState<BearNumber | "timeout" | null>(null);
 
   const chooseBear = useCallback(
     (bearNumber: BearNumber) => {
-      if (!isChoosing || hasResolvedRef.current) {
-        return;
-      }
-
+      if (!isActive || !isChoosing || hasResolvedRef.current) return;
       hasResolvedRef.current = true;
-
-      if (bearNumber === gamePlan.answer) {
-        setCorrectBear(bearNumber);
-        dispatchClear();
-        return;
-      }
-
-      if (wrongFeedbackTimerRef.current !== null) {
-        window.clearTimeout(wrongFeedbackTimerRef.current);
-      }
-
-      setHasFailed(true);
-      setWrongBear(bearNumber);
-      wrongFeedbackTimerRef.current = window.setTimeout(() => {
-        setWrongBear((currentBearNumber) =>
-          currentBearNumber === bearNumber ? null : currentBearNumber,
-        );
-        wrongFeedbackTimerRef.current = null;
-      }, 220);
+      setChoice(bearNumber);
+      if (bearNumber === gamePlan.answer) dispatchClear();
     },
-    [gamePlan.answer, isChoosing],
+    [gamePlan.answer, isActive, isChoosing],
   );
 
   useEffect(() => {
-    const beatDurationMs = getBeatDurationMs(containerRef.current);
+    if (!isActive) return;
     const timers = gamePlan.sequence.flatMap((bearNumbers, index) => {
-      const startTimer = window.setTimeout(
+      const startTimer = gameClock.setTimeout(
         () => {
           setActiveEatingBears(bearNumbers);
           playEatSound();
@@ -212,7 +171,7 @@ export function useMinigameExGame(): Readonly<{
         (index * EATING_STEP_BEATS + EATING_START_OFFSET_BEATS) *
           beatDurationMs,
       );
-      const stopTimer = window.setTimeout(
+      const stopTimer = gameClock.setTimeout(
         () => {
           setActiveEatingBears([]);
         },
@@ -224,17 +183,23 @@ export function useMinigameExGame(): Readonly<{
 
       return [startTimer, stopTimer];
     });
-    const chooseTimer = window.setTimeout(() => {
+    const chooseTimer = gameClock.setTimeout(() => {
       setActiveEatingBears([]);
       setIsChoosing(true);
     }, EATING_PHASE_BEATS * beatDurationMs);
 
+    const revealTimer = gameClock.setTimeout(() => {
+      if (hasResolvedRef.current) return;
+      hasResolvedRef.current = true;
+      setChoice("timeout");
+    }, beatCount * beatDurationMs);
+
     return () => {
-      [...timers, chooseTimer].forEach((timer) => {
-        window.clearTimeout(timer);
+      [...timers, chooseTimer, revealTimer].forEach((timer) => {
+        gameClock.clearTimeout(timer);
       });
     };
-  }, [gamePlan.sequence]);
+  }, [gamePlan.sequence, isActive, beatCount, beatDurationMs]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -256,22 +221,12 @@ export function useMinigameExGame(): Readonly<{
     };
   }, [chooseBear]);
 
-  useEffect(
-    () => () => {
-      if (wrongFeedbackTimerRef.current !== null) {
-        window.clearTimeout(wrongFeedbackTimerRef.current);
-      }
-    },
-    [],
-  );
-
   return {
     activeEatingBears,
-    chooseBear,
-    containerRef,
-    correctBear,
-    hasFailed,
+    correctBear: choice === null ? null : gamePlan.answer,
+    counts: gamePlan.counts,
     isChoosing,
-    wrongBear,
+    wrongBear:
+      choice === gamePlan.answer || choice === "timeout" ? null : choice,
   };
 }

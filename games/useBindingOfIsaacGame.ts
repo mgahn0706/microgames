@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -158,7 +159,7 @@ function createInitialState() {
 }
 
 function createAudio(src: string) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.preload = "auto";
   audio.volume = 0.8;
@@ -793,12 +794,12 @@ export function useBindingOfIsaacGameCanvas({
       drawPlayer(context, imagesRef.current, state, layout);
       drawCounter(context, state.flies.length, layout);
 
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
@@ -808,7 +809,7 @@ export function useBindingOfIsaacGameCanvas({
         return;
       }
 
-      window.cancelAnimationFrame(frameRef.current);
+      gameClock.cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
     };
   }, []);

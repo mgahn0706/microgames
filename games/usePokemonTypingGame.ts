@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import type { ChangeEvent, CompositionEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -264,7 +265,7 @@ export function usePokemonTypingGame(): Readonly<{
     },
     onCompositionEnd: () => {
       isComposingRef.current = false;
-      window.requestAnimationFrame(syncTypedNameFromInput);
+      gameClock.requestAnimationFrame(syncTypedNameFromInput);
     },
     onCompositionStart: () => {
       isComposingRef.current = true;
@@ -326,7 +327,7 @@ export function usePokemonTypingGame(): Readonly<{
         canvasWidth,
         canvasHeight,
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
@@ -343,11 +344,11 @@ export function usePokemonTypingGame(): Readonly<{
     canvas.addEventListener("pointerdown", focusInput);
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       canvas.removeEventListener("pointerdown", focusInput);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });

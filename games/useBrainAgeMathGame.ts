@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -129,7 +130,7 @@ function createInitialState() {
 }
 
 function createAudio(src: string) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.preload = "auto";
 
@@ -487,11 +488,11 @@ export function useBrainAgeMathGameCanvas() {
       state.feedbackMs = Math.max(0, state.feedbackMs - deltaMs);
       state.displayHoldMs = Math.max(0, state.displayHoldMs - deltaMs);
       drawScene(context, backgroundRef.current, state, width, height);
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
@@ -500,7 +501,7 @@ export function useBrainAgeMathGameCanvas() {
         return;
       }
 
-      window.cancelAnimationFrame(frameRef.current);
+      gameClock.cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
     };
   }, []);

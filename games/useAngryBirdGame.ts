@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -177,7 +178,7 @@ export function useAngryBirdGame(): Readonly<{
       return;
     }
 
-    window.cancelAnimationFrame(animationFrameRef.current);
+    gameClock.cancelAnimationFrame(animationFrameRef.current);
     animationFrameRef.current = null;
   }, []);
 
@@ -221,7 +222,7 @@ export function useAngryBirdGame(): Readonly<{
         return;
       }
 
-      animationFrameRef.current = window.requestAnimationFrame(
+      animationFrameRef.current = gameClock.requestAnimationFrame(
         (nextTimestamp) => {
           updateFlyingRef.current?.(nextTimestamp);
         },
@@ -254,7 +255,7 @@ export function useAngryBirdGame(): Readonly<{
         console.error(error);
       });
       stopFlyingAnimation();
-      animationFrameRef.current = window.requestAnimationFrame(updateFlying);
+      animationFrameRef.current = gameClock.requestAnimationFrame(updateFlying);
     },
     [stopFlyingAnimation, updateFlying],
   );

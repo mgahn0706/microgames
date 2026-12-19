@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -62,14 +63,14 @@ export function useSurviveMolaMolaGame({
 
   const clearRegisteredTimeouts = useCallback(() => {
     clearTimeoutsRef.current.forEach((timeout) => {
-      window.clearTimeout(timeout);
+      gameClock.clearTimeout(timeout);
     });
     clearTimeoutsRef.current.clear();
   }, []);
 
   const registerTimeout = useCallback(
     (callback: () => void, delayMs: number) => {
-      const timeout = window.setTimeout(() => {
+      const timeout = gameClock.setTimeout(() => {
         clearTimeoutsRef.current.delete(timeout);
         callback();
       }, delayMs);

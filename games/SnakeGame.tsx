@@ -3,8 +3,11 @@
 import type { Microgame } from "@/data/microgames";
 import { useSnakeGameCanvas } from "@/games/useSnakeGame";
 
-export function SnakeGame({ microgame }: Readonly<{ microgame: Microgame }>) {
-  const canvasRef = useSnakeGameCanvas(microgame.beatCount);
+export function SnakeGame({
+  microgame,
+  isActive,
+}: Readonly<{ microgame: Microgame; isActive: boolean }>) {
+  const canvasRef = useSnakeGameCanvas(microgame.beatCount, isActive);
 
   return (
     <canvas

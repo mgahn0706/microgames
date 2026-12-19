@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import type { ChangeEvent, CompositionEvent, RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -170,14 +171,14 @@ export function useCrosswordGame(): Readonly<{
       return;
     }
 
-    window.clearTimeout(mistakeTimerRef.current);
+    gameClock.clearTimeout(mistakeTimerRef.current);
     mistakeTimerRef.current = null;
   };
 
   const showMistake = () => {
     clearMistakeTimer();
     setIsMistake(true);
-    mistakeTimerRef.current = window.setTimeout(() => {
+    mistakeTimerRef.current = gameClock.setTimeout(() => {
       setIsMistake(false);
       mistakeTimerRef.current = null;
     }, 220);
@@ -229,7 +230,7 @@ export function useCrosswordGame(): Readonly<{
     },
     onCompositionEnd: () => {
       isComposingRef.current = false;
-      window.requestAnimationFrame(syncTypedValueFromInput);
+      gameClock.requestAnimationFrame(syncTypedValueFromInput);
     },
     onCompositionStart: () => {
       isComposingRef.current = true;

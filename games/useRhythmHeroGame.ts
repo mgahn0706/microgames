@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import type { PointerEvent, RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -105,7 +106,7 @@ export function useRhythmHeroGame({
 
   const playSpinSound = useCallback(() => {
     if (!spinSoundRef.current) {
-      const nextSpinSound = new Audio(SPIN_SOUND_SRC);
+      const nextSpinSound = gameClock.createAudio(SPIN_SOUND_SRC);
 
       nextSpinSound.loop = true;
       nextSpinSound.volume = 0.84;
@@ -129,7 +130,7 @@ export function useRhythmHeroGame({
       return;
     }
 
-    window.cancelAnimationFrame(animationFrameRef.current);
+    gameClock.cancelAnimationFrame(animationFrameRef.current);
     animationFrameRef.current = null;
     previousFrameTimeRef.current = null;
   }, []);
@@ -196,7 +197,7 @@ export function useRhythmHeroGame({
       setSpinnerRotation((rotation) => rotation + rotationDelta);
       increaseGauge(angleTravel);
 
-      animationFrameRef.current = window.requestAnimationFrame(
+      animationFrameRef.current = gameClock.requestAnimationFrame(
         inertiaStepRef.current,
       );
     },
@@ -219,7 +220,7 @@ export function useRhythmHeroGame({
 
     setIsDragging(true);
     playSpinSound();
-    animationFrameRef.current = window.requestAnimationFrame(
+    animationFrameRef.current = gameClock.requestAnimationFrame(
       inertiaStepRef.current,
     );
   }, [clearInertiaFrame, playSpinSound, stopSpinSound]);
@@ -243,7 +244,7 @@ export function useRhythmHeroGame({
       angularVelocityRef.current = 0;
       stage.setPointerCapture(event.pointerId);
       lastAngleRef.current = getAngle(point);
-      lastMoveTimeRef.current = window.performance.now();
+      lastMoveTimeRef.current = gameClock.now();
       setIsDragging(true);
       playSpinSound();
     },
@@ -264,7 +265,7 @@ export function useRhythmHeroGame({
       const nextAngle = getAngle(getPointerPercentPoint(stage, event));
       const angleDelta = normalizeAngleDelta(nextAngle - lastAngle);
       const rotationDelta = (angleDelta * 180) / Math.PI;
-      const moveTime = window.performance.now();
+      const moveTime = gameClock.now();
       const previousMoveTime = lastMoveTimeRef.current ?? moveTime;
       const deltaSeconds = Math.max((moveTime - previousMoveTime) / 1000, 0.001);
 

@@ -11,6 +11,11 @@ export function BrainAcademyBlockGame({
   const canvasRef = useBrainAcademyBlockGameCanvas();
 
   return (
-    <canvas ref={canvasRef} className="block h-screen w-screen bg-sky-100" />
+    <div className="grid h-screen w-screen place-items-center bg-[#ffb19c]">
+      <canvas
+        ref={canvasRef}
+        className="block aspect-[1672/941] w-[min(100vw,177.683vh)]"
+      />
+    </div>
   );
 }

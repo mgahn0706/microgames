@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef, useState } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -87,7 +88,7 @@ export function useDancingBehindTeacherGame({
   const [teacherPose, setTeacherPose] = useState<TeacherPose>("back");
 
   useEffect(() => {
-    const danceBgm = new Audio(DANCE_BGM_SRC);
+    const danceBgm = gameClock.createAudio(DANCE_BGM_SRC);
 
     danceBgm.loop = true;
     danceBgm.volume = 0.82;
@@ -136,7 +137,7 @@ export function useDancingBehindTeacherGame({
     setHasFailed(true);
     setIsDancing(false);
 
-    failureDispatchTimerRef.current = window.setTimeout(() => {
+    failureDispatchTimerRef.current = gameClock.setTimeout(() => {
       failureDispatchTimerRef.current = null;
       dispatchFailure();
     }, FAILURE_IMAGE_DELAY_MS);
@@ -148,7 +149,7 @@ export function useDancingBehindTeacherGame({
     }
 
     if (failureDispatchTimerRef.current !== null) {
-      window.clearTimeout(failureDispatchTimerRef.current);
+      gameClock.clearTimeout(failureDispatchTimerRef.current);
       failureDispatchTimerRef.current = null;
     }
 
@@ -268,14 +269,14 @@ export function useDancingBehindTeacherGame({
         showFailureThenDispatch("timeout");
       }
 
-      animationFrameRef.current = window.requestAnimationFrame(tick);
+      animationFrameRef.current = gameClock.requestAnimationFrame(tick);
     };
 
-    animationFrameRef.current = window.requestAnimationFrame(tick);
+    animationFrameRef.current = gameClock.requestAnimationFrame(tick);
 
     return () => {
       if (animationFrameRef.current !== null) {
-        window.cancelAnimationFrame(animationFrameRef.current);
+        gameClock.cancelAnimationFrame(animationFrameRef.current);
       }
 
       animationFrameRef.current = null;
@@ -285,7 +286,7 @@ export function useDancingBehindTeacherGame({
   useEffect(
     () => () => {
       if (failureDispatchTimerRef.current !== null) {
-        window.clearTimeout(failureDispatchTimerRef.current);
+        gameClock.clearTimeout(failureDispatchTimerRef.current);
       }
     },
     [],

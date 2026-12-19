@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { RHYTHM_DURATION_MS } from "@/hooks/useSynchronizedRhythm";
 import {
@@ -327,7 +328,7 @@ async function preloadHalliGalliImages() {
 }
 
 function createAudio(src: string) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.preload = "auto";
 
@@ -702,7 +703,7 @@ export function useHalliGalliBossGameCanvas(gameBeatCount: number) {
         timestamp,
         turnDurationMs,
       );
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -738,7 +739,7 @@ export function useHalliGalliBossGameCanvas(gameBeatCount: number) {
 
       stateRef.current = {
         ...stateRef.current,
-        bellPulseUntil: performance.now() + 260,
+        bellPulseUntil: gameClock.now() + 260,
         hasClickedBell: true,
         turns: rebuildTurnsAfterBell(
           stateRef.current.turns,
@@ -757,13 +758,13 @@ export function useHalliGalliBossGameCanvas(gameBeatCount: number) {
       });
 
     resizeCanvas();
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
     window.addEventListener("resize", resizeCanvas);
     canvas.addEventListener("pointerdown", handlePointerDown);
 
     return () => {
       if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
+        gameClock.cancelAnimationFrame(frameRef.current);
       }
 
       window.removeEventListener("resize", resizeCanvas);

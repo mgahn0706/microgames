@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { RHYTHM_DURATION_MS } from "@/hooks/useSynchronizedRhythm";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -135,7 +136,7 @@ async function preloadCookieRunImages() {
 }
 
 function createAudio(src: string) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.preload = "auto";
 
@@ -519,7 +520,7 @@ export function useCookieRunGameCanvas(gameBeatCount: number) {
         resolveClear();
       }
 
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
     preloadCookieRunImages()
@@ -536,11 +537,11 @@ export function useCookieRunGameCanvas(gameBeatCount: number) {
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
 
     return () => {
       if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
+        gameClock.cancelAnimationFrame(frameRef.current);
       }
 
       window.removeEventListener("resize", resizeCanvas);

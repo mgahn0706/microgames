@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -239,7 +240,7 @@ async function preloadImages() {
 }
 
 function createAudio(src: string, volume: number, loop = false) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.loop = loop;
   audio.preload = "auto";
@@ -657,7 +658,7 @@ export function useBubbleBobbleGameCanvas(gameBeatCount: number) {
       }
 
       drawScene(context, state, imagesRef.current, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -677,11 +678,11 @@ export function useBubbleBobbleGameCanvas(gameBeatCount: number) {
     bgmAudio.play().catch(() => {
       // The game remains playable if autoplay is unavailable.
     });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });
       window.removeEventListener("resize", resizeCanvas);

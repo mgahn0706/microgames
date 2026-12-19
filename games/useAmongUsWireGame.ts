@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { drawCenteredText } from "@/lib/canvasUtils";
@@ -409,12 +410,12 @@ export function useAmongUsWireGameCanvas() {
         canvasWidth,
         canvasHeight,
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
-    connectedAudioRef.current = new Audio(AMONG_US_SOUNDS.connected);
-    openingAudioRef.current = new Audio(AMONG_US_SOUNDS.opening);
+    connectedAudioRef.current = gameClock.createAudio(AMONG_US_SOUNDS.connected);
+    openingAudioRef.current = gameClock.createAudio(AMONG_US_SOUNDS.opening);
     playAudio(openingAudioRef.current);
     preloadImage(AMONG_US_BACKGROUND)
       .then((background) => {
@@ -435,11 +436,11 @@ export function useAmongUsWireGameCanvas() {
     window.addEventListener("pointerup", handlePointerUp);
     window.addEventListener("pointercancel", handlePointerUp);
     window.addEventListener("resize", resizeCanvas);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("pointerdown", handlePointerDown, {
         capture: true,
       });

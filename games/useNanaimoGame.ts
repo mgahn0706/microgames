@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef, useState } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -244,7 +245,7 @@ export function useNanaimoGame({
   );
 
   useEffect(() => {
-    const shootAudio = new Audio(SHOOT_SOUND_SRC);
+    const shootAudio = gameClock.createAudio(SHOOT_SOUND_SRC);
 
     shootAudio.preload = "auto";
     shootAudio.volume = 0.82;
@@ -263,7 +264,7 @@ export function useNanaimoGame({
 
     modelRef.current = createInitialModel();
     if (failureTimerRef.current !== null) {
-      window.clearTimeout(failureTimerRef.current);
+      gameClock.clearTimeout(failureTimerRef.current);
       failureTimerRef.current = null;
     }
     keysRef.current = {};
@@ -309,7 +310,7 @@ export function useNanaimoGame({
       keysRef.current = { ...keysRef.current, [event.code]: true };
 
       if (event.code === "Space") {
-        fireShot(window.performance.now());
+        fireShot(gameClock.now());
       }
     };
 
@@ -345,7 +346,7 @@ export function useNanaimoGame({
 
       if (model.hasEnded && model.hasFailed) {
         setRenderState(createRenderState(model, beatCount));
-        animationFrameRef.current = window.requestAnimationFrame(tick);
+        animationFrameRef.current = gameClock.requestAnimationFrame(tick);
         return;
       }
 
@@ -355,7 +356,7 @@ export function useNanaimoGame({
           lastTimestamp: timestamp,
           startTimestamp: timestamp,
         };
-        animationFrameRef.current = window.requestAnimationFrame(tick);
+        animationFrameRef.current = gameClock.requestAnimationFrame(tick);
         return;
       }
 
@@ -450,7 +451,7 @@ export function useNanaimoGame({
       setRenderState(createRenderState(nextModel, beatCount));
 
       if (collidesWithBullet && !model.hasEnded) {
-        failureTimerRef.current = window.setTimeout(() => {
+        failureTimerRef.current = gameClock.setTimeout(() => {
           failureTimerRef.current = null;
           dispatchFailure();
         }, HIT_FAILURE_DELAY_MS);
@@ -462,18 +463,18 @@ export function useNanaimoGame({
         }
       }
 
-      animationFrameRef.current = window.requestAnimationFrame(tick);
+      animationFrameRef.current = gameClock.requestAnimationFrame(tick);
     };
 
-    animationFrameRef.current = window.requestAnimationFrame(tick);
+    animationFrameRef.current = gameClock.requestAnimationFrame(tick);
 
     return () => {
       if (animationFrameRef.current !== null) {
-        window.cancelAnimationFrame(animationFrameRef.current);
+        gameClock.cancelAnimationFrame(animationFrameRef.current);
       }
 
       if (failureTimerRef.current !== null) {
-        window.clearTimeout(failureTimerRef.current);
+        gameClock.clearTimeout(failureTimerRef.current);
         failureTimerRef.current = null;
       }
 

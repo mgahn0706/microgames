@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -247,7 +248,7 @@ function drawScene(
     layout.width,
     layout.height,
   );
-  drawGoal(context, layout, (Math.sin(performance.now() / 220) + 1) / 2);
+  drawGoal(context, layout, (Math.sin(gameClock.now() / 220) + 1) / 2);
 
   context.save();
   context.translate(playerCenterX, playerBottom);
@@ -280,11 +281,11 @@ export function useFireBoyWaterGirlGameCanvas(gameBeatCount: number) {
       return;
     }
 
-    const bgm = new Audio(BGM_SRC);
-    const deathAudio = new Audio(DEATH_SOUND_SRC);
+    const bgm = gameClock.createAudio(BGM_SRC);
+    const deathAudio = gameClock.createAudio(DEATH_SOUND_SRC);
     const jumpAudios = {
-      fire: new Audio(JUMP_SOUND_SRCS.fire),
-      water: new Audio(JUMP_SOUND_SRCS.water),
+      fire: gameClock.createAudio(JUMP_SOUND_SRCS.fire),
+      water: gameClock.createAudio(JUMP_SOUND_SRCS.water),
     } satisfies Record<PlayerCharacter, HTMLAudioElement>;
     const pixelRatio = window.devicePixelRatio || 1;
     let animationFrame = 0;
@@ -427,7 +428,7 @@ export function useFireBoyWaterGirlGameCanvas(gameBeatCount: number) {
       }
 
       drawScene(context, state, imagesRef.current, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -448,11 +449,11 @@ export function useFireBoyWaterGirlGameCanvas(gameBeatCount: number) {
     bgm.play().catch(() => {
       // The game can still be played when autoplay is unavailable.
     });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });
       window.removeEventListener("resize", resizeCanvas);

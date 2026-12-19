@@ -1,5 +1,6 @@
 "use client";
 
+import { PauseMenu } from "./PauseMenu";
 import type { Microgame } from "@/data/microgames";
 import { usePracticeMicrogame } from "@/hooks/usePracticeMicrogame";
 import {
@@ -18,46 +19,47 @@ export function PracticeGameScreen({
 }>) {
   const beatDurationMs = RHYTHM_DURATION_MS / practiceSpeedMultiplier;
   const { rhythmStyle } = useSynchronizedRhythm(beatDurationMs);
-  const { beatsLeft, instructionStep, phase, result } = usePracticeMicrogame(
-    microgame,
-    beatDurationMs,
-    practiceSpeedMultiplier,
-  );
+  const { beatsLeft, instructionStep, phase, result, returnToMicroscope } =
+    usePracticeMicrogame(microgame, beatDurationMs, practiceSpeedMultiplier);
 
   if (phase === "instruction" || phase === "playing") {
     const isPromptTransition =
       phase === "instruction" && instructionStep === "promptTransition";
 
     return (
-      <NeonShell
-        rhythmStyle={rhythmStyle}
-        shouldDim={false}
-        showBackdrop={phase === "instruction"}
-      >
-        {phase === "instruction" ? (
-          <InstructionRoundScreen
-            beatDurationMs={beatDurationMs}
-            instructionStep={instructionStep}
-            microgame={microgame}
-            rhythmStyle={rhythmStyle}
-            roundNumber={1}
-          />
-        ) : null}
-        {phase === "playing" || isPromptTransition ? (
-          <MicrogameRoundScreen
-            beatDurationMs={beatDurationMs}
-            beatsLeft={beatsLeft}
-            isTransitioning={isPromptTransition}
-            microgame={microgame}
-            roundNumber={1}
-          />
-        ) : null}
-        {isPromptTransition ? (
-          <div className="microgame-start-prompt pointer-events-none fixed inset-0 z-30 grid place-items-center">
-            <p>{microgame.startPrompt}</p>
-          </div>
-        ) : null}
-      </NeonShell>
+      <>
+        {" "}
+        <PauseMenu practice onExit={returnToMicroscope} />{" "}
+        <NeonShell
+          rhythmStyle={rhythmStyle}
+          shouldDim={false}
+          showBackdrop={phase === "instruction"}
+        >
+          {phase === "instruction" ? (
+            <InstructionRoundScreen
+              beatDurationMs={beatDurationMs}
+              instructionStep={instructionStep}
+              microgame={microgame}
+              rhythmStyle={rhythmStyle}
+              roundNumber={1}
+            />
+          ) : null}
+          {phase === "playing" || isPromptTransition ? (
+            <MicrogameRoundScreen
+              beatDurationMs={beatDurationMs}
+              beatsLeft={beatsLeft}
+              isTransitioning={isPromptTransition}
+              microgame={microgame}
+              roundNumber={1}
+            />
+          ) : null}
+          {isPromptTransition ? (
+            <div className="microgame-start-prompt pointer-events-none fixed inset-0 z-30 grid place-items-center">
+              <p>{microgame.startPrompt}</p>
+            </div>
+          ) : null}
+        </NeonShell>
+      </>
     );
   }
 

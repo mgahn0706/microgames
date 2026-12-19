@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect } from "react";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
@@ -29,7 +30,7 @@ export function useGameSetupTransition({
           return;
         }
 
-        transitionTimer = window.setTimeout(() => {
+        transitionTimer = gameClock.setTimeout(() => {
           onComplete();
         }, setupDurationMs);
       })
@@ -41,7 +42,7 @@ export function useGameSetupTransition({
       isCancelled = true;
 
       if (transitionTimer !== null) {
-        window.clearTimeout(transitionTimer);
+        gameClock.clearTimeout(transitionTimer);
       }
     };
   }, [isActive, onComplete]);

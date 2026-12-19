@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -137,7 +138,7 @@ export function useDobbleGame(
 
     resolvedRef.current = true;
     setResult("failure");
-    failureTimerRef.current = window.setTimeout(dispatchFailure, delayMs);
+    failureTimerRef.current = gameClock.setTimeout(dispatchFailure, delayMs);
   }, []);
 
   const chooseIcon = useCallback(
@@ -169,7 +170,7 @@ export function useDobbleGame(
       FAILURE_REVEAL_MS,
       Math.max(beatDurationMs, 200),
     );
-    const revealTimer = window.setTimeout(
+    const revealTimer = gameClock.setTimeout(
       () => {
         revealFailure(Math.max(revealLeadMs - 50, 0));
       },
@@ -177,10 +178,10 @@ export function useDobbleGame(
     );
 
     return () => {
-      window.clearTimeout(revealTimer);
+      gameClock.clearTimeout(revealTimer);
 
       if (failureTimerRef.current !== null) {
-        window.clearTimeout(failureTimerRef.current);
+        gameClock.clearTimeout(failureTimerRef.current);
       }
     };
   }, [beatCount, beatDurationMs, isActive, revealFailure]);

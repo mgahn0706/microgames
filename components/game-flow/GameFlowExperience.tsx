@@ -1,5 +1,6 @@
 "use client";
 
+import { PauseMenu } from "./PauseMenu";
 import { useState } from "react";
 import {
   DEFAULT_CHALLENGE_MODES,
@@ -50,27 +51,35 @@ export function GameFlowExperience({
 
   if (screen === "setup") {
     return (
-      <SetupScreen
-        lives={lives}
-        maxLives={maxLives}
-        onComplete={completeSetup}
-      />
+      <>
+        {" "}
+        <PauseMenu onExit={returnToMain} />
+        <SetupScreen
+          lives={lives}
+          maxLives={maxLives}
+          onComplete={completeSetup}
+        />
+      </>
     );
   }
 
   if (screen === "playing") {
     return (
-      <GameScreen
-        challengeModes={challengeModes}
-        lives={lives}
-        maxLives={maxLives}
-        onFinish={finishGame}
-        onGainLife={gainLife}
-        onLoseLife={loseLife}
-        onReachRound={recordReachedRound}
-        onResetResult={resetRoundResult}
-        onSuccess={recordSuccess}
-      />
+      <>
+        {" "}
+        <PauseMenu onExit={returnToMain} />
+        <GameScreen
+          challengeModes={challengeModes}
+          lives={lives}
+          maxLives={maxLives}
+          onFinish={finishGame}
+          onGainLife={gainLife}
+          onLoseLife={loseLife}
+          onReachRound={recordReachedRound}
+          onResetResult={resetRoundResult}
+          onSuccess={recordSuccess}
+        />
+      </>
     );
   }
 

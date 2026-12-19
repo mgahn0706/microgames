@@ -5,8 +5,18 @@ import { useCrazyArcadeGameCanvas } from "@/games/useCrazyArcadeGame";
 
 export function CrazyArcadeGame({
   microgame,
-}: Readonly<{ microgame: Microgame }>) {
-  const canvasRef = useCrazyArcadeGameCanvas(microgame.beatCount);
+  beatDurationMs,
+  isActive,
+}: Readonly<{
+  microgame: Microgame;
+  beatDurationMs: number;
+  isActive: boolean;
+}>) {
+  const canvasRef = useCrazyArcadeGameCanvas(
+    microgame.beatCount,
+    beatDurationMs,
+    isActive,
+  );
 
   return (
     <canvas

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 import {
@@ -185,7 +186,7 @@ export function useRhythmHeavenChorusGame(gameBeatCount: number): Readonly<{
       event.currentTarget.setPointerCapture(event.pointerId);
 
       const beatDurationMs = getBeatDurationMs(containerRef.current);
-      const elapsedMs = performance.now() - gameStartedAtRef.current;
+      const elapsedMs = gameClock.now() - gameStartedAtRef.current;
       const secondSingerStopMs = SECOND_STOP_BEAT * beatDurationMs;
 
       isPlayerHoldingRef.current = true;
@@ -222,16 +223,16 @@ export function useRhythmHeavenChorusGame(gameBeatCount: number): Readonly<{
   }, []);
 
   useEffect(() => {
-    const audioContext = new AudioContext();
+    const audioContext = gameClock.createAudioContext();
     const singingVoiceRegistry = singingVoiceRefs.current;
-    const stoppedAudio = new Audio(STOP_SOUND_SRC);
+    const stoppedAudio = gameClock.createAudio(STOP_SOUND_SRC);
     const beatDurationMs = getBeatDurationMs(containerRef.current);
     let isDisposed = false;
 
     stoppedAudio.volume = 0.95;
     singingAudioContextRef.current = audioContext;
     stopAudioRef.current = stoppedAudio;
-    gameStartedAtRef.current = performance.now();
+    gameStartedAtRef.current = gameClock.now();
     hasResolvedRef.current = false;
     isPlayerHoldingRef.current = false;
     singingSingersRef.current = INITIAL_SINGERS;
@@ -251,7 +252,7 @@ export function useRhythmHeavenChorusGame(gameBeatCount: number): Readonly<{
         }
 
         singingAudioBufferRef.current = buffer;
-        return audioContext.resume().then(() => {
+        return gameClock.resumeAudioContext(audioContext).then(() => {
           INITIAL_SINGERS.forEach((singer) => {
             if (!singingSingersRef.current.includes(singer)) {
               return;
@@ -268,13 +269,13 @@ export function useRhythmHeavenChorusGame(gameBeatCount: number): Readonly<{
       })
       .catch(reportAudioPlaybackError);
 
-    const firstStopTimer = window.setTimeout(() => {
+    const firstStopTimer = gameClock.setTimeout(() => {
       stopSinger("first");
     }, FIRST_STOP_BEAT * beatDurationMs);
-    const secondStopTimer = window.setTimeout(() => {
+    const secondStopTimer = gameClock.setTimeout(() => {
       stopSinger("second");
     }, SECOND_STOP_BEAT * beatDurationMs);
-    const timeoutTimer = window.setTimeout(() => {
+    const timeoutTimer = gameClock.setTimeout(() => {
       if (hasResolvedRef.current) {
         return;
       }
@@ -295,9 +296,9 @@ export function useRhythmHeavenChorusGame(gameBeatCount: number): Readonly<{
 
     return () => {
       isDisposed = true;
-      window.clearTimeout(firstStopTimer);
-      window.clearTimeout(secondStopTimer);
-      window.clearTimeout(timeoutTimer);
+      gameClock.clearTimeout(firstStopTimer);
+      gameClock.clearTimeout(secondStopTimer);
+      gameClock.clearTimeout(timeoutTimer);
       INITIAL_SINGERS.forEach((singer) => {
         stopSingingVoice(audioContext, singingVoiceRegistry[singer]);
         singingVoiceRegistry[singer] = null;

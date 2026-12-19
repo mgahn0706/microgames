@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
@@ -120,7 +121,7 @@ function getPointerPoint(canvas: HTMLCanvasElement, event: PointerEvent) {
   const bounds = canvas.getBoundingClientRect();
 
   return {
-    timestamp: performance.now(),
+    timestamp: gameClock.now(),
     x: event.clientX - bounds.left,
     y: event.clientY - bounds.top,
   } satisfies Point;
@@ -504,7 +505,7 @@ export function useFruitNinjaGameCanvas(gameBeatCount: number) {
         );
       }
 
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
@@ -527,11 +528,11 @@ export function useFruitNinjaGameCanvas(gameBeatCount: number) {
     canvas.addEventListener("pointerleave", handlePointerLeave);
     canvas.addEventListener("pointermove", handlePointerMove);
     canvas.addEventListener("pointerup", handlePointerUp);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       canvas.removeEventListener("pointercancel", handlePointerUp);
       canvas.removeEventListener("pointerdown", handlePointerDown);

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameRoundResult } from "@/hooks/useGameScreenFlow";
 import { RHYTHM_DURATION_MS } from "@/hooks/useSynchronizedRhythm";
@@ -172,7 +173,7 @@ export function useBeatGameRound({
       return;
     }
 
-    window.clearTimeout(earlySuccessResultTimerRef.current);
+    gameClock.clearTimeout(earlySuccessResultTimerRef.current);
     earlySuccessResultTimerRef.current = null;
   }, []);
 
@@ -216,7 +217,7 @@ export function useBeatGameRound({
 
   useEffect(() => {
     let timeoutFailureResultTimer: number | null = null;
-    const phaseTimer = window.setTimeout(() => {
+    const phaseTimer = gameClock.setTimeout(() => {
       if (phase === "instruction") {
         setGameBeatProgress({
           beatsLeft: currentGameBeatCount,
@@ -233,7 +234,7 @@ export function useBeatGameRound({
         }
 
         if (currentGameTimeoutDelayMs > 0) {
-          timeoutFailureResultTimer = window.setTimeout(() => {
+          timeoutFailureResultTimer = gameClock.setTimeout(() => {
             timeoutFailureResultTimer = null;
             showResult("failure");
           }, currentGameTimeoutDelayMs);
@@ -310,9 +311,9 @@ export function useBeatGameRound({
     }, phaseDurationMs);
 
     return () => {
-      window.clearTimeout(phaseTimer);
+      gameClock.clearTimeout(phaseTimer);
       if (timeoutFailureResultTimer !== null) {
-        window.clearTimeout(timeoutFailureResultTimer);
+        gameClock.clearTimeout(timeoutFailureResultTimer);
       }
     };
   }, [
@@ -335,7 +336,7 @@ export function useBeatGameRound({
     }
 
     if (noControlHints) {
-      const promptTransitionTimer = window.setTimeout(
+      const promptTransitionTimer = gameClock.setTimeout(
         () => {
           setInstructionStep("promptTransition");
         },
@@ -343,17 +344,17 @@ export function useBeatGameRound({
       );
 
       return () => {
-        window.clearTimeout(promptTransitionTimer);
+        gameClock.clearTimeout(promptTransitionTimer);
       };
     }
 
-    const formPhotoTimer = window.setTimeout(() => {
+    const formPhotoTimer = gameClock.setTimeout(() => {
       setInstructionStep("formPhoto");
     }, 2 * beatDurationMs);
-    const floorTimer = window.setTimeout(() => {
+    const floorTimer = gameClock.setTimeout(() => {
       setInstructionStep("floor");
     }, 4 * beatDurationMs);
-    const promptTransitionTimer = window.setTimeout(
+    const promptTransitionTimer = gameClock.setTimeout(
       () => {
         setInstructionStep("promptTransition");
       },
@@ -361,9 +362,9 @@ export function useBeatGameRound({
     );
 
     return () => {
-      window.clearTimeout(formPhotoTimer);
-      window.clearTimeout(floorTimer);
-      window.clearTimeout(promptTransitionTimer);
+      gameClock.clearTimeout(formPhotoTimer);
+      gameClock.clearTimeout(floorTimer);
+      gameClock.clearTimeout(promptTransitionTimer);
     };
   }, [beatDurationMs, noControlHints, phase, roundNumber]);
 
@@ -372,18 +373,18 @@ export function useBeatGameRound({
       return;
     }
 
-    const startedAt = window.performance.now();
+    const startedAt = gameClock.now();
     const phaseEndsAt = startedAt + phaseBeatCount * beatDurationMs;
 
-    const initialBeatTimer = window.setTimeout(() => {
+    const initialBeatTimer = gameClock.setTimeout(() => {
       setGameBeatProgress({
         beatsLeft: phaseBeatCount,
         key: beatProgressKey,
       });
     }, 0);
 
-    const beatTimer = window.setInterval(() => {
-      const remainingMs = Math.max(phaseEndsAt - window.performance.now(), 0);
+    const beatTimer = gameClock.setInterval(() => {
+      const remainingMs = Math.max(phaseEndsAt - gameClock.now(), 0);
       const beatsLeft = Math.ceil(remainingMs / beatDurationMs);
 
       setGameBeatProgress({
@@ -392,7 +393,7 @@ export function useBeatGameRound({
       });
     }, BEAT_PROGRESS_INTERVAL_MS);
 
-    const finalBeatTimer = window.setTimeout(
+    const finalBeatTimer = gameClock.setTimeout(
       () => {
         setGameBeatProgress({
           beatsLeft: 0,
@@ -403,9 +404,9 @@ export function useBeatGameRound({
     );
 
     return () => {
-      window.clearTimeout(initialBeatTimer);
-      window.clearInterval(beatTimer);
-      window.clearTimeout(finalBeatTimer);
+      gameClock.clearTimeout(initialBeatTimer);
+      gameClock.clearInterval(beatTimer);
+      gameClock.clearTimeout(finalBeatTimer);
     };
   }, [beatDurationMs, beatProgressKey, phase, phaseBeatCount]);
 
@@ -431,7 +432,7 @@ export function useBeatGameRound({
 
     const scheduledRoundNumber = roundNumber;
 
-    earlySuccessResultTimerRef.current = window.setTimeout(() => {
+    earlySuccessResultTimerRef.current = gameClock.setTimeout(() => {
       earlySuccessResultTimerRef.current = null;
 
       if (

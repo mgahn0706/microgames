@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -59,7 +60,7 @@ export function useKirbyInhaleGame(): Readonly<{
 
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
-      holdStartedAtRef.current = performance.now();
+      holdStartedAtRef.current = gameClock.now();
       setIsHolding(true);
       setProgress(0);
 
@@ -76,14 +77,14 @@ export function useKirbyInhaleGame(): Readonly<{
   );
 
   useEffect(() => {
-    const audio = new Audio(INHALE_SOUND_SRC);
+    const audio = gameClock.createAudio(INHALE_SOUND_SRC);
 
     audio.loop = true;
     audio.volume = 0.88;
     inhaleAudioRef.current = audio;
 
     return () => {
-      window.cancelAnimationFrame(animationFrameRef.current);
+      gameClock.cancelAnimationFrame(animationFrameRef.current);
       stopAudio(audio);
     };
   }, []);
@@ -107,13 +108,13 @@ export function useKirbyInhaleGame(): Readonly<{
         }
       }
 
-      animationFrameRef.current = window.requestAnimationFrame(animate);
+      animationFrameRef.current = gameClock.requestAnimationFrame(animate);
     };
 
-    animationFrameRef.current = window.requestAnimationFrame(animate);
+    animationFrameRef.current = gameClock.requestAnimationFrame(animate);
 
     return () => {
-      window.cancelAnimationFrame(animationFrameRef.current);
+      gameClock.cancelAnimationFrame(animationFrameRef.current);
     };
   }, []);
 

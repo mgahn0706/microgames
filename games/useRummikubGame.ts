@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
@@ -14,8 +15,8 @@ const CANVAS_WIDTH = 1672;
 const DEFAULT_BEAT_DURATION_MS = 500;
 const DRAG_SCALE = 1.08;
 const MAX_DELTA_MS = 48;
-const MIN_CANVAS_HEIGHT = 360;
-const MIN_CANVAS_WIDTH = 640;
+const MIN_CANVAS_HEIGHT = 1;
+const MIN_CANVAS_WIDTH = 1;
 const RACK_Y = 744;
 const TILE_HEIGHT = 128;
 const TILE_WIDTH = 86;
@@ -29,9 +30,9 @@ const TILE_COLORS = {
 
 const TILE_COLOR_KEYS = ["red", "orange", "blue", "black"] as const;
 const MELD_POSITIONS = [
-  { x: 606, y: 268 },
-  { x: 704, y: 452 },
-  { x: 794, y: 636 },
+  { x: 606, y: 164 },
+  { x: 704, y: 346 },
+  { x: 794, y: 528 },
 ] as const;
 const RACK_TILE_COUNT = 6;
 
@@ -80,6 +81,7 @@ type DragState = Readonly<{
 type PlacedTile = RackTile &
   Readonly<{
     meldId: MeldId;
+    index: number;
   }>;
 type GameState = {
   drag: DragState | null;
@@ -124,13 +126,6 @@ function createRackTile(tile: Tile, index: number) {
   } satisfies RackTile;
 }
 
-function createRandomTile() {
-  return {
-    color: getRandomItem(TILE_COLOR_KEYS),
-    number: getRandomInt(1, 13),
-  } satisfies Tile;
-}
-
 function createRandomGroupMeld(index: number) {
   const number = getRandomInt(1, 13);
   const colors = shuffleItems(TILE_COLOR_KEYS);
@@ -149,9 +144,8 @@ function createRandomGroupMeld(index: number) {
   } satisfies Meld;
 }
 
-function createRandomRunMeld(index: number) {
+function createRandomRunMeld(index: number, startNumber = getRandomInt(1, 11)) {
   const color = getRandomItem(TILE_COLOR_KEYS);
-  const startNumber = getRandomInt(1, 10);
   const position = MELD_POSITIONS[index] ?? MELD_POSITIONS[0];
 
   return {
@@ -172,48 +166,27 @@ function createRandomMeld(index: number) {
     : createRandomRunMeld(index);
 }
 
-function getAttachableTiles(meld: Meld) {
-  return TILE_COLOR_KEYS.flatMap((color) =>
-    Array.from({ length: 13 }, (_, index) => ({
-      color,
-      number: index + 1,
-    })).filter((tile) => canAttach(tile, meld)),
-  );
-}
-
-function canAttachToAnyMeld(tile: Tile, melds: readonly Meld[]) {
-  return melds.some((meld) => canAttach(tile, meld));
-}
-
-function createDistractorTile(melds: readonly Meld[]) {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    const tile = createRandomTile();
-
-    if (!canAttachToAnyMeld(tile, melds)) {
-      return tile;
-    }
-  }
-
-  return createRandomTile();
-}
+const tilePool = TILE_COLOR_KEYS.flatMap((color) =>
+  Array.from({ length: 13 }, (_, i) => ({ color, number: i + 1 })),
+);
 
 function createRoundSetup() {
   const melds = MELD_POSITIONS.map((_, index) => createRandomMeld(index));
-  const solvableMeld =
-    shuffleItems(melds).find((meld) => getAttachableTiles(meld).length > 0) ??
-    melds[0];
-  const solutionTile = getRandomItem(getAttachableTiles(solvableMeld));
-  const rackTiles = shuffleItems([
-    createRackTile(solutionTile, 0),
-    ...Array.from({ length: RACK_TILE_COUNT - 1 }, (_, index) =>
-      createRackTile(createDistractorTile(melds), index + 1),
-    ),
-  ]);
-
-  return {
-    melds,
-    rackTiles,
-  } satisfies RoundSetup;
+  // A run starting at 2–10 always has two distinct ends. Use one if
+  // otherwise all three sets would accept only the same missing tile.
+  const accepts = (tile: Tile) => melds.some((meld) => canAttach(tile, meld));
+  if (tilePool.filter(accepts).length < 2) {
+    melds[0] = createRandomRunMeld(0, getRandomInt(2, 10));
+  }
+  const shuffled = shuffleItems(tilePool);
+  const solutions = shuffled.filter(accepts).slice(0, 2);
+  const distractors = shuffled
+    .filter((tile) => !accepts(tile))
+    .slice(0, RACK_TILE_COUNT - solutions.length);
+  const rackTiles = shuffleItems([...solutions, ...distractors]).map(
+    createRackTile,
+  );
+  return { melds, rackTiles } satisfies RoundSetup;
 }
 
 function createInitialState() {
@@ -297,16 +270,24 @@ function getMeldTileRect(meld: Meld, index: number) {
   } satisfies Rect;
 }
 
-function getAttachSlotRect(meld: Meld) {
-  return getMeldTileRect(meld, meld.tiles.length);
+function getPlacementIndex(meld: Meld, tile: Tile, point: Point) {
+  const first = meld.tiles[0];
+  const left =
+    meld.label === "run"
+      ? tile.number < first.number
+      : point.x < meld.x + ((meld.tiles.length - 1) * 92 + TILE_WIDTH) / 2;
+  return left ? -1 : meld.tiles.length;
 }
 
-function getMeldWithPlacement(meld: Meld, placedTile: PlacedTile | null) {
-  if (!placedTile || placedTile.meldId !== meld.id) {
-    return meld.tiles;
-  }
-
-  return [...meld.tiles, placedTile];
+function isOverMeld(point: Point, meld: Meld) {
+  const left = getMeldTileRect(meld, -1);
+  const right = getMeldTileRect(meld, meld.tiles.length);
+  return isPointInRect(point, {
+    x: left.x - 24,
+    y: left.y - 24,
+    width: right.x - left.x + TILE_WIDTH + 48,
+    height: TILE_HEIGHT + 48,
+  });
 }
 
 function isValidGroup(tiles: readonly Tile[]) {
@@ -361,27 +342,7 @@ function getRackTileAtPoint(rackTiles: readonly RackTile[], point: Point) {
     isPointInRect(point, getRackTileRect(index)),
   );
 
-  return tileIndex === -1 ? null : rackTiles[tileIndex] ?? null;
-}
-
-function getAttachMeldAtPoint(
-  point: Point,
-  tile: Tile,
-  melds: readonly Meld[],
-) {
-  return (
-    melds.find((meld) => {
-      const slotRect = getAttachSlotRect(meld);
-      const expandedSlot = {
-        height: slotRect.height + 34,
-        width: slotRect.width + 34,
-        x: slotRect.x - 17,
-        y: slotRect.y - 17,
-      } satisfies Rect;
-
-      return isPointInRect(point, expandedSlot) && canAttach(tile, meld);
-    }) ?? null
-  );
+  return tileIndex === -1 ? null : (rackTiles[tileIndex] ?? null);
 }
 
 function playTilePlacedSound() {
@@ -405,7 +366,9 @@ function handleDrop(state: GameState, point: Point) {
     return;
   }
 
-  const attachMeld = getAttachMeldAtPoint(point, tile, state.melds);
+  const attachMeld = state.melds.find(
+    (meld) => isOverMeld(point, meld) && canAttach(tile, meld),
+  );
 
   if (!attachMeld) {
     return;
@@ -416,8 +379,11 @@ function handleDrop(state: GameState, point: Point) {
   state.placedTile = {
     ...tile,
     meldId: attachMeld.id,
+    index: getPlacementIndex(attachMeld, tile, point),
   };
-  state.rackTiles = state.rackTiles.filter((rackTile) => rackTile.id !== tile.id);
+  state.rackTiles = state.rackTiles.filter(
+    (rackTile) => rackTile.id !== tile.id,
+  );
   playTilePlacedSound();
   dispatchClear();
 }
@@ -493,14 +459,19 @@ function drawAttachSlot(
   context: CanvasRenderingContext2D,
   meld: Meld,
   state: GameState,
+  index: number,
 ) {
-  const rect = getAttachSlotRect(meld);
+  const rect = getMeldTileRect(meld, index);
   const draggedTile = state.drag
     ? getTileById(state.rackTiles, state.drag.tileId)
     : null;
   const isTarget = draggedTile ? canAttach(draggedTile, meld) : false;
   const isHover =
-    isTarget && state.drag ? isPointInRect(state.drag.current, rect) : false;
+    isTarget &&
+    draggedTile &&
+    state.drag &&
+    isOverMeld(state.drag.current, meld) &&
+    getPlacementIndex(meld, draggedTile, state.drag.current) === index;
   const pulse = 0.65 + Math.sin(state.elapsedMs * 0.012) * 0.22;
 
   context.save();
@@ -529,7 +500,7 @@ function drawPlacedSpark(
     state.placedAtMs === null
       ? 1
       : clamp((state.elapsedMs - state.placedAtMs) / 520, 0, 1);
-  const rect = getAttachSlotRect(meld);
+  const rect = getMeldTileRect(meld, state.placedTile.index);
   const centerX = rect.x + rect.width / 2;
   const centerY = rect.y + rect.height / 2;
 
@@ -553,14 +524,20 @@ function drawMelds(
   state: GameState,
 ) {
   state.melds.forEach((meld) => {
-    const tiles = getMeldWithPlacement(meld, state.placedTile);
-
-    tiles.forEach((tile, index) => {
+    meld.tiles.forEach((tile, index) => {
       drawTile(context, image, tile, getMeldTileRect(meld, index));
     });
 
-    if (!state.hasCleared) {
-      drawAttachSlot(context, meld, state);
+    if (state.placedTile?.meldId === meld.id) {
+      drawTile(
+        context,
+        image,
+        state.placedTile,
+        getMeldTileRect(meld, state.placedTile.index),
+      );
+    } else if (!state.hasCleared) {
+      drawAttachSlot(context, meld, state, -1);
+      drawAttachSlot(context, meld, state, meld.tiles.length);
     }
 
     drawPlacedSpark(context, state, meld);
@@ -620,7 +597,10 @@ function drawDraggingTile(
   context.restore();
 }
 
-function drawRoundTimer(context: CanvasRenderingContext2D, remainingRatio: number) {
+function drawRoundTimer(
+  context: CanvasRenderingContext2D,
+  remainingRatio: number,
+) {
   context.save();
   context.fillStyle = "rgba(255, 255, 255, 0.2)";
   context.fillRect(510, 900, 652, 7);
@@ -750,6 +730,10 @@ export function useRummikubGameCanvas(gameBeatCount: number) {
       }
 
       event.preventDefault();
+      if (event.type === "pointercancel") {
+        state.drag = null;
+        return;
+      }
       handleDrop(state, getPointerPoint(canvas, event, layout));
     };
 
@@ -772,7 +756,7 @@ export function useRummikubGameCanvas(gameBeatCount: number) {
         canvasHeight,
         clamp((phaseDurationMs - state.elapsedMs) / phaseDurationMs, 0, 1),
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
@@ -782,10 +766,10 @@ export function useRummikubGameCanvas(gameBeatCount: number) {
     canvas.addEventListener("pointermove", handlePointerMove);
     canvas.addEventListener("pointerup", handlePointerEnd);
     canvas.addEventListener("pointercancel", handlePointerEnd);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       canvas.removeEventListener("pointerdown", handlePointerDown);
       canvas.removeEventListener("pointermove", handlePointerMove);

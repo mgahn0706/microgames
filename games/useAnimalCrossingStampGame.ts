@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
@@ -455,7 +456,7 @@ export function useAnimalCrossingStampGameCanvas() {
       );
       state.missPulseMs = Math.max(state.missPulseMs - deltaMs, 0);
       drawScene(context, state, imagesRef.current, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
@@ -463,10 +464,10 @@ export function useAnimalCrossingStampGameCanvas() {
     window.addEventListener("pointerdown", handlePointerDown, {
       capture: true,
     });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("pointerdown", handlePointerDown, {
         capture: true,

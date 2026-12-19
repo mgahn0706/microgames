@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -373,7 +374,7 @@ function drawResultPopup(
     return;
   }
 
-  const elapsedMs = performance.now() - state.resultAtMs;
+  const elapsedMs = gameClock.now() - state.resultAtMs;
   const popProgress = Math.min(elapsedMs / 180, 1);
   const holdProgress = Math.min(elapsedMs / RESULT_POPUP_DELAY_MS, 1);
   const radius = (48 + 18 * Math.sin(popProgress * Math.PI)) * popProgress;
@@ -494,11 +495,11 @@ export function useModooMarbleGameCanvas() {
         ...state,
         isHolding: false,
         result,
-        resultAtMs: performance.now(),
+        resultAtMs: gameClock.now(),
         selectedSegmentIndex: segmentIndex,
       };
       playDiceRollSound();
-      timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = gameClock.setTimeout(() => {
         resolveResult(result);
       }, RESULT_POPUP_DELAY_MS);
     };
@@ -548,7 +549,7 @@ export function useModooMarbleGameCanvas() {
         canvasWidth,
         canvasHeight,
       );
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
@@ -558,15 +559,15 @@ export function useModooMarbleGameCanvas() {
     });
     canvas.addEventListener("pointerup", releaseGauge);
     canvas.addEventListener("pointercancel", releaseGauge);
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
 
     return () => {
       if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
+        gameClock.cancelAnimationFrame(frameRef.current);
       }
 
       if (timeoutRef.current !== null) {
-        window.clearTimeout(timeoutRef.current);
+        gameClock.clearTimeout(timeoutRef.current);
       }
 
       window.removeEventListener("resize", resizeCanvas);

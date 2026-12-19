@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -9,7 +10,6 @@ import {
 const BACKGROUND_IMAGE_SRC =
   "/games/a-dance-of-fire-and-ice/images/background.webp";
 const COUNTDOWN_BEATS = 2;
-const DEFAULT_BEAT_DURATION_MS = 500;
 const REQUIRED_STEPS = 1;
 const HIT_WINDOW_BEATS = 0.2;
 const PIVOT_TRANSITION_BEATS = 0.18;
@@ -66,18 +66,6 @@ function createInitialState() {
     pivotTransitionStartedMs: null,
     startTimestamp: null,
   } satisfies GameState;
-}
-
-function getBeatDurationMs(canvas: HTMLCanvasElement) {
-  const rawDuration = window
-    .getComputedStyle(canvas)
-    .getPropertyValue("--game-rhythm-duration")
-    .trim();
-  const parsedDuration = Number.parseFloat(rawDuration);
-
-  return Number.isFinite(parsedDuration) && parsedDuration > 0
-    ? parsedDuration
-    : DEFAULT_BEAT_DURATION_MS;
 }
 
 function isImageReady(
@@ -456,7 +444,11 @@ function failGame(state: GameState) {
   dispatchFailure();
 }
 
-export function useFireAndIceDanceGameCanvas(gameBeatCount: number) {
+export function useFireAndIceDanceGameCanvas(
+  gameBeatCount: number,
+  beatDurationMs: number,
+  isActive: boolean,
+) {
   const backgroundImageRef = useRef<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<GameState>(createInitialState());
@@ -482,7 +474,7 @@ export function useFireAndIceDanceGameCanvas(gameBeatCount: number) {
     }
 
     let animationFrame = 0;
-    let beatDurationMs = getBeatDurationMs(canvas);
+
     let canvasHeight = MIN_CANVAS_HEIGHT;
     let canvasWidth = MIN_CANVAS_WIDTH;
     const pixelRatio = window.devicePixelRatio || 1;
@@ -494,12 +486,12 @@ export function useFireAndIceDanceGameCanvas(gameBeatCount: number) {
       canvasHeight = Math.max(bounds.height, MIN_CANVAS_HEIGHT);
       canvas.width = Math.floor(canvasWidth * pixelRatio);
       canvas.height = Math.floor(canvasHeight * pixelRatio);
-      beatDurationMs = getBeatDurationMs(canvas);
+
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || event.repeat) {
+      if (!isActive || event.code !== "Space" || event.repeat) {
         return;
       }
 
@@ -516,7 +508,7 @@ export function useFireAndIceDanceGameCanvas(gameBeatCount: number) {
         return;
       }
 
-      const elapsedMs = performance.now() - state.startTimestamp;
+      const elapsedMs = gameClock.now() - state.startTimestamp;
       const elapsedBeats = elapsedMs / beatDurationMs;
       const relativeBeat = elapsedBeats - state.pivotBeat;
       const targetRotationBeat = Math.max(
@@ -530,7 +522,11 @@ export function useFireAndIceDanceGameCanvas(gameBeatCount: number) {
       }
 
       const timingOffsetBeats = elapsedBeats - targetBeat;
-      const isOnBeat = Math.abs(timingOffsetBeats) <= HIT_WINDOW_BEATS;
+      const windowBeats = Math.min(
+        0.34,
+        Math.max(HIT_WINDOW_BEATS, 85 / beatDurationMs),
+      );
+      const isOnBeat = Math.abs(timingOffsetBeats) <= windowBeats;
 
       if (!isOnBeat || state.lastHitBeat === targetBeat) {
         state.feedback = timingOffsetBeats < 0 ? "early" : "late";
@@ -565,14 +561,14 @@ export function useFireAndIceDanceGameCanvas(gameBeatCount: number) {
           : Math.min(timestamp - state.lastTimestamp, MAX_DELTA_MS);
 
       state.lastTimestamp = timestamp;
-      state.startTimestamp ??= timestamp;
+      if (isActive) state.startTimestamp ??= timestamp;
       state.feedbackMs = Math.max(state.feedbackMs - deltaMs, 0);
 
       if (state.feedbackMs === 0) {
         state.feedback = "none";
       }
 
-      const elapsedMs = timestamp - state.startTimestamp;
+      const elapsedMs = timestamp - (state.startTimestamp ?? timestamp);
 
       if (
         !state.hasCleared &&
@@ -591,21 +587,21 @@ export function useFireAndIceDanceGameCanvas(gameBeatCount: number) {
         elapsedMs,
         beatDurationMs,
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
     };
-  }, [gameBeatCount]);
+  }, [gameBeatCount, beatDurationMs, isActive]);
 
   return canvasRef;
 }

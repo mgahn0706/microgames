@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -551,17 +552,17 @@ export function usePokemonMysteryDungeonGameCanvas({
 
       drawScene(context, imagesRef.current, state, canvas.width, canvas.height);
 
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
 
     return () => {
       if (frameRef.current === null) {
         return;
       }
 
-      window.cancelAnimationFrame(frameRef.current);
+      gameClock.cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
     };
   }, [isActive]);

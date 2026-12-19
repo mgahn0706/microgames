@@ -1,3 +1,4 @@
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -182,11 +183,11 @@ export function usePikachuVolleyball(
         window.dispatchEvent(new Event(MICROGAME_FAILURE_EVENT));
         return;
       }
-      request = requestAnimationFrame(tick);
+      request = gameClock.requestAnimationFrame(tick);
     }
     sheet.onload = () => {
-      started = performance.now();
-      request = requestAnimationFrame(tick);
+      started = gameClock.now();
+      request = gameClock.requestAnimationFrame(tick);
     };
     sheet.src = "/games/pikachu-volleyball/images/sprite_sheet.png";
     window.addEventListener("keydown", onKey);
@@ -194,7 +195,7 @@ export function usePikachuVolleyball(
     window.addEventListener("blur", release);
     return () => {
       sheet.onload = null;
-      cancelAnimationFrame(request);
+      gameClock.cancelAnimationFrame(request);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
       window.removeEventListener("blur", release);

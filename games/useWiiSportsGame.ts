@@ -3,13 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
-const WII_SPORTS_BACKGROUNDS = {
-  default: "/games/wii-sports/images/backgroud-default.webp",
-  onlyA: "/games/wii-sports/images/backgroud-only-A.webp",
-  onlyB: "/games/wii-sports/images/background-only-B.webp",
-  both: "/games/wii-sports/images/background-A-and-B.webp",
-} as const;
-
 type WiiSportsButton = "a" | "b";
 
 type WiiSportsHeldButtons = Readonly<{
@@ -38,25 +31,7 @@ function getWiiSportsButton(event: KeyboardEvent): WiiSportsButton | null {
   return null;
 }
 
-function getBackgroundSrc({ isHoldingA, isHoldingB }: WiiSportsHeldButtons) {
-  if (isHoldingA && isHoldingB) {
-    return WII_SPORTS_BACKGROUNDS.both;
-  }
-
-  if (isHoldingA) {
-    return WII_SPORTS_BACKGROUNDS.onlyA;
-  }
-
-  if (isHoldingB) {
-    return WII_SPORTS_BACKGROUNDS.onlyB;
-  }
-
-  return WII_SPORTS_BACKGROUNDS.default;
-}
-
-export function useWiiSportsGame(): Readonly<{
-  backgroundSrc: string;
-}> {
+export function useWiiSportsGame(): WiiSportsHeldButtons {
   const hasClearedRef = useRef(false);
   const heldButtonsRef = useRef<WiiSportsHeldButtons>(INITIAL_HELD_BUTTONS);
   const [heldButtons, setHeldButtons] =
@@ -133,7 +108,5 @@ export function useWiiSportsGame(): Readonly<{
     };
   }, []);
 
-  return {
-    backgroundSrc: getBackgroundSrc(heldButtons),
-  };
+  return heldButtons;
 }

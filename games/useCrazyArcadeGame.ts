@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { RHYTHM_DURATION_MS } from "@/hooks/useSynchronizedRhythm";
 import {
@@ -52,6 +53,7 @@ type BackgroundLayout = Readonly<{
 type GameState = {
   bombCells: Set<string>;
   elapsedMs: number;
+  walkDistance: number;
   hasResolved: boolean;
   lastDirection: Direction;
   lastTimestamp: number | null;
@@ -78,18 +80,6 @@ function dispatchClear() {
 
 function dispatchFailure() {
   window.dispatchEvent(new CustomEvent(MICROGAME_FAILURE_EVENT));
-}
-
-function getBeatDurationMs(canvas: HTMLCanvasElement) {
-  const rawDuration = window
-    .getComputedStyle(canvas)
-    .getPropertyValue("--game-rhythm-duration")
-    .trim();
-  const parsedDuration = Number.parseFloat(rawDuration);
-
-  return Number.isFinite(parsedDuration) && parsedDuration > 0
-    ? parsedDuration
-    : RHYTHM_DURATION_MS;
 }
 
 function getCellKey(cell: Cell) {
@@ -120,6 +110,7 @@ function createInitialState() {
   return {
     bombCells: new Set<string>(),
     elapsedMs: 0,
+    walkDistance: 0,
     hasResolved: false,
     lastDirection: "down",
     lastTimestamp: null,
@@ -152,12 +143,12 @@ async function preloadCrazyArcadeImages() {
   return Object.fromEntries(entries) as Record<AssetKey, HTMLImageElement>;
 }
 
-function getCoverLayout(
+function getContainLayout(
   image: HTMLImageElement,
   width: number,
   height: number,
 ) {
-  const scale = Math.max(
+  const scale = Math.min(
     width / image.naturalWidth,
     height / image.naturalHeight,
   );
@@ -221,7 +212,9 @@ function drawBackground(
     return null;
   }
 
-  const layout = getCoverLayout(image, width, height);
+  context.fillStyle = "#003f92";
+  context.fillRect(0, 0, width, height);
+  const layout = getContainLayout(image, width, height);
 
   context.drawImage(image, layout.x, layout.y, layout.width, layout.height);
   return layout;
@@ -266,7 +259,7 @@ function drawBomb(
 ) {
   const grid = getGridLayout(layout);
   const center = getCellCenter(cell, layout);
-  const width = grid.cellSize * 0.78;
+  const width = grid.cellSize * 0.89;
   const height = width * 1.64;
 
   context.save();
@@ -309,12 +302,28 @@ function drawPlayer(
     ];
   const grid = getGridLayout(layout);
   const center = getGridPositionCenter(state.playerPosition, layout);
-  const width = grid.cellSize * 0.9;
+  const width = grid.cellSize * 1.03;
   const height = width * 1.18;
 
   context.save();
-  context.shadowBlur = 14;
-  context.shadowColor = "rgba(255, 255, 255, 0.46)";
+  context.fillStyle = "#00426e55";
+  context.beginPath();
+  context.ellipse(
+    center.x,
+    center.y + height * 0.32,
+    width * 0.43,
+    height * 0.13,
+    0,
+    0,
+    Math.PI * 2,
+  );
+  context.fill();
+  const stride = state.pressedDirections.size
+    ? Math.sin(state.walkDistance * Math.PI)
+    : 0;
+  context.translate(center.x, center.y - height * 0.075 * Math.abs(stride));
+  context.rotate(stride * 0.065);
+  context.translate(-center.x, -center.y);
 
   if (image) {
     context.drawImage(
@@ -334,12 +343,112 @@ function drawPlayer(
   context.restore();
 }
 
+function drawMission(
+  c: CanvasRenderingContext2D,
+  state: GameState,
+  layout: BackgroundLayout,
+  beatDurationMs: number,
+  beatCount: number,
+) {
+  const installed = state.bombCells.has(getCellKey(state.targetCell));
+  const ready =
+    getCellKey(getNearestCell(state.playerPosition)) ===
+    getCellKey(state.targetCell);
+  const target = getCellCenter(state.targetCell, layout);
+  const size = getGridLayout(layout).cellSize;
+  const beat = state.elapsedMs / beatDurationMs;
+  const bounce = Math.sin(beat * Math.PI * 2);
+  c.save();
+  c.translate(target.x, target.y);
+  c.scale(size, size);
+  c.lineJoin = "round";
+  c.strokeStyle = installed ? "#006c53" : "#9a4605";
+  c.fillStyle = installed ? "#53ff92" : "#ffe33a";
+  c.lineWidth = 0.055;
+  c.translate(0, -0.85 + bounce * 0.055);
+  c.beginPath();
+  if (installed) {
+    c.moveTo(-0.3, -0.08);
+    c.lineTo(-0.1, 0.12);
+    c.lineTo(0.3, -0.28);
+    c.lineWidth = 0.19;
+    c.stroke();
+    c.strokeStyle = "#77ff76";
+    c.lineWidth = 0.11;
+    c.stroke();
+  } else {
+    c.moveTo(-0.13, -0.43);
+    c.lineTo(0.13, -0.43);
+    c.lineTo(0.13, -0.25);
+    c.lineTo(0.34, -0.25);
+    c.lineTo(0, 0.1);
+    c.lineTo(-0.34, -0.25);
+    c.lineTo(-0.13, -0.25);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+
+  c.save();
+  c.translate(layout.x, layout.y);
+  c.scale(layout.scale, layout.scale);
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = "#003986";
+  c.fillRect(1364, 113, 252, 43);
+  c.font = "bold 28px sans-serif";
+  c.fillStyle = "white";
+  c.fillText("TIME", 1424, 136);
+  c.font = "bold 38px monospace";
+  c.fillStyle = "#ffe853";
+  c.fillText(
+    String(Math.max(0, beatCount - Math.floor(beat))).padStart(2, "0"),
+    1540,
+    136,
+  );
+  c.fillStyle = "#006acd";
+  c.fillRect(1348, 235, 270, 445);
+  c.fillStyle = "#002c75";
+  c.beginPath();
+  c.roundRect(1358, 240, 252, 430, 16);
+  c.fill();
+  c.font = "bold 25px sans-serif";
+  c.fillStyle = "#a0eaff";
+  c.fillText("물풍선 미션", 1479, 288);
+  c.font = "bold 21px sans-serif";
+  c.fillStyle = "white";
+  c.fillText("나", 1540, 187);
+  c.fillStyle = "#1261af";
+  c.fillRect(1375, 321, 208, 2);
+  c.font = "900 36px sans-serif";
+  c.fillStyle = installed ? "#85ff9c" : "#ffef61";
+  c.fillText(
+    installed ? "설치 완료!" : ready ? "SPACE!" : "목표로 이동",
+    1479,
+    380,
+  );
+  c.font = "bold 27px sans-serif";
+  c.fillStyle = "white";
+  c.fillText("방향키  이동", 1479, 471);
+  c.fillText("Space  설치", 1479, 521);
+  c.fillStyle = "#83deff";
+  c.fillText(
+    `속도  ×${(RHYTHM_DURATION_MS / beatDurationMs).toFixed(1)}`,
+    1479,
+    619,
+  );
+  c.restore();
+}
+
 function drawScene(
   context: CanvasRenderingContext2D,
   images: Partial<Record<AssetKey, HTMLImageElement>>,
   state: GameState,
   width: number,
   height: number,
+  beatDurationMs: number,
+  beatCount: number,
 ) {
   const layout = drawBackground(
     context,
@@ -359,6 +468,7 @@ function drawScene(
     drawBomb(context, images.bomb, { column, row }, layout);
   });
   drawPlayer(context, images, state, layout);
+  drawMission(context, state, layout, beatDurationMs, beatCount);
 }
 
 function clampPlayerPosition(position: GridPosition) {
@@ -485,7 +595,11 @@ function playBombInstallSound() {
     });
 }
 
-export function useCrazyArcadeGameCanvas(gameBeatCount: number) {
+export function useCrazyArcadeGameCanvas(
+  gameBeatCount: number,
+  beatDurationMs: number,
+  isActive: boolean,
+) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const frameRef = useRef<number | null>(null);
   const imagesRef = useRef<Partial<Record<AssetKey, HTMLImageElement>>>({});
@@ -514,7 +628,7 @@ export function useCrazyArcadeGameCanvas(gameBeatCount: number) {
       return;
     }
 
-    const beatDurationMs = getBeatDurationMs(canvas);
+    const speedMultiplier = RHYTHM_DURATION_MS / beatDurationMs;
     const roundDurationMs = gameBeatCount * beatDurationMs;
 
     const resizeCanvas = () => {
@@ -524,13 +638,12 @@ export function useCrazyArcadeGameCanvas(gameBeatCount: number) {
 
       canvas.width = Math.floor(width * pixelRatio);
       canvas.height = Math.floor(height * pixelRatio);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     };
 
     const resolveRound = () => {
-      if (stateRef.current.hasResolved) {
+      if (!isActive || stateRef.current.hasResolved) {
         return;
       }
 
@@ -552,7 +665,7 @@ export function useCrazyArcadeGameCanvas(gameBeatCount: number) {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (stateRef.current.hasResolved) {
+      if (!isActive || stateRef.current.hasResolved) {
         return;
       }
 
@@ -621,12 +734,14 @@ export function useCrazyArcadeGameCanvas(gameBeatCount: number) {
       const width = canvas.width / pixelRatio;
       const height = canvas.height / pixelRatio;
       const previousTimestamp = stateRef.current.lastTimestamp ?? timestamp;
-      const deltaSeconds = Math.min(
-        (timestamp - previousTimestamp) / 1000,
-        MAX_DELTA_SECONDS,
-      );
+      const deltaSeconds = !isActive
+        ? 0
+        : Math.min((timestamp - previousTimestamp) / 1000, MAX_DELTA_SECONDS);
       const elapsedMs = stateRef.current.elapsedMs + deltaSeconds * 1000;
-      const playerPosition = getMovedPosition(stateRef.current, deltaSeconds);
+      const playerPosition = getMovedPosition(
+        stateRef.current,
+        deltaSeconds * speedMultiplier,
+      );
       const passableBombCells = getNextPassableBombCells(
         playerPosition,
         stateRef.current.passableBombCells,
@@ -635,36 +750,50 @@ export function useCrazyArcadeGameCanvas(gameBeatCount: number) {
       stateRef.current = {
         ...stateRef.current,
         elapsedMs,
+        walkDistance:
+          stateRef.current.walkDistance +
+          Math.hypot(
+            playerPosition.column - stateRef.current.playerPosition.column,
+            playerPosition.row - stateRef.current.playerPosition.row,
+          ),
         lastTimestamp: timestamp,
         passableBombCells,
         playerPosition,
       };
 
-      drawScene(context, imagesRef.current, stateRef.current, width, height);
+      drawScene(
+        context,
+        imagesRef.current,
+        stateRef.current,
+        width,
+        height,
+        beatDurationMs,
+        gameBeatCount,
+      );
 
       if (elapsedMs >= roundDurationMs - ROUND_END_SAFETY_MS) {
         resolveRound();
       }
 
-      frameRef.current = window.requestAnimationFrame(render);
+      frameRef.current = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
-    frameRef.current = window.requestAnimationFrame(render);
+    frameRef.current = gameClock.requestAnimationFrame(render);
 
     return () => {
       if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
+        gameClock.cancelAnimationFrame(frameRef.current);
       }
 
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });
     };
-  }, [gameBeatCount]);
+  }, [gameBeatCount, beatDurationMs, isActive]);
 
   return canvasRef;
 }

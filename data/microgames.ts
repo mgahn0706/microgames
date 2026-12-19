@@ -27,14 +27,19 @@ export type MicrogameCanvas =
   | "brainAgeMath"
   | "brainAcademyBlocks"
   | "bubbleBobble"
+  | "catMario"
+  | "donkeyKongBoss"
   | "bubbleShooterBoss"
   | "chessCapture"
   | "chromeDinoSpace"
+  | "cutTheRope"
   | "cookieClicker"
   | "cookieRun"
   | "cookieRunKingdom"
   | "courseRegistrationNumber"
+  | "stack"
   | "crosswordPuzzle"
+  | "cookingMama"
   | "crazyArcade"
   | "daveTheDiverGig"
   | "default"
@@ -44,6 +49,7 @@ export type MicrogameCanvas =
   | "fireBoyWaterGirl"
   | "flickingGame"
   | "flappyBird"
+  | "helixJump"
   | "fruitNinja"
   | "geometryDashSpikes"
   | "gogunbuntuCoinRun"
@@ -72,6 +78,7 @@ export type MicrogameCanvas =
   | "poppyPlaytimeScanner"
   | "pokerougeShop"
   | "pokemonMysteryDungeon"
+  | "pokemonDp"
   | "pokemonTcgPocket"
   | "pokemonTyping"
   | "discDog"
@@ -81,6 +88,7 @@ export type MicrogameCanvas =
   | "rummikubAttach"
   | "snakeApple"
   | "starcraftMove"
+  | "superMarioWanted"
   | "superMarioGalaxyStarBits"
   | "superMarioCoins"
   | "submitAssignment"
@@ -137,6 +145,20 @@ export const MICROGAMES = [
     id: "gogunbuntu-coin-run",
     startPrompt: "15개를 모아라!",
     title: "고군분투",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
+    canvas: "catMario",
+    microscope: {
+      imageAlt: "고양이 마리오",
+      imageSrc: "/games/cat-mario/images/cat.png",
+    },
+    control: "arrowAndSpace",
+    id: "cat-mario",
+    startPrompt: "적을 밟아라!",
+    title: "고양이 마리오",
     type: "normal",
   },
 
@@ -519,6 +541,20 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 18,
+    canvas: "bubbleShooterBoss",
+    microscope: {
+      imageAlt: "버블슈터 빨간 버블",
+      imageSrc: "/games/bubble-shooter/images/red.png",
+    },
+    control: "space",
+    id: "bubble-shooter-boss",
+    startPrompt: "버블을 2번 터뜨려라!",
+    title: "버블슈터",
+    type: "normal",
+  },
+
+  {
     beatCount: 8,
     canvas: "kirbyInhale",
     microscope: {
@@ -617,6 +653,20 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 8,
+    canvas: "superMarioWanted",
+    microscope: {
+      imageAlt: "슈퍼마리오64 DS 수배서 속 마리오",
+      imageSrc: "/games/supermario-64-ds/images/icon.png",
+    },
+    control: "mouseClick",
+    id: "supermario-64-ds",
+    startPrompt: "수배자를 찾아라!",
+    title: "슈퍼마리오64 DS",
+    type: "normal",
+  },
+
+  {
     beatCount: 12,
     canvas: "superMarioGalaxyStarBits",
     microscope: {
@@ -669,6 +719,20 @@ export const MICROGAMES = [
     id: "starcraft-dragoon-mineral",
     startPrompt: "미네랄로 이동시켜라!",
     title: "스타크래프트",
+    type: "normal",
+  },
+
+  {
+    beatCount: 12,
+    canvas: "stack",
+    microscope: {
+      imageAlt: "블록 탑",
+      imageSrc: "/games/stack/images/icon.svg",
+    },
+    control: "space",
+    id: "stack",
+    startPrompt: "4층을 쌓아라!",
+    title: "스택",
     type: "normal",
   },
 
@@ -743,7 +807,7 @@ export const MICROGAMES = [
   },
 
   {
-    beatCount: 14,
+    beatCount: 18,
     canvas: "amongUsWires",
     microscope: {
       imageAlt: "어몽어스 전선 작업 배경",
@@ -855,6 +919,20 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 12,
+    canvas: "cutTheRope",
+    microscope: {
+      imageAlt: "사탕을 기다리는 옴놈",
+      imageSrc: "/games/cut-the-rope/images/icon.png",
+    },
+    control: "mouseDrag",
+    id: "cut-the-rope",
+    startPrompt: "줄을 잘라 먹여라!",
+    title: "컷더로프",
+    type: "normal",
+  },
+
+  {
     beatCount: 8,
     canvas: "cookieClicker",
     microscope: {
@@ -893,6 +971,20 @@ export const MICROGAMES = [
     id: "cookie-run-kingdom-skill",
     startPrompt: "스킬을 발동해라!",
     title: "쿠키런: 킹덤",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
+    canvas: "cookingMama",
+    microscope: {
+      imageAlt: "쿠킹마마의 마마",
+      imageSrc: "/games/cooking-mama/images/icon.png",
+    },
+    control: "mouseDrag",
+    id: "cooking-mama",
+    startPrompt: "주문한 토핑을 올려라!",
+    title: "쿠킹마마",
     type: "normal",
   },
 
@@ -991,6 +1083,20 @@ export const MICROGAMES = [
     id: "pokemon-name-typing",
     startPrompt: "이 포켓몬의 이름은?",
     title: "포켓몬스터",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
+    canvas: "pokemonDp",
+    microscope: {
+      imageAlt: "신오지방의 포레스트배지",
+      imageSrc: "/games/pokemon-dp/images/icon.png",
+    },
+    control: "mouseDrag",
+    id: "pokemon-dp",
+    startPrompt: "배지를 닦아라!",
+    title: "포켓몬스터 DP 디아루가",
     type: "normal",
   },
 
@@ -1107,6 +1213,20 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 10,
+    canvas: "helixJump",
+    microscope: {
+      imageAlt: "회전 발판과 공",
+      imageSrc: "/games/helix-jump/images/icon.svg",
+    },
+    control: "arrowKeys",
+    id: "helix-jump",
+    startPrompt: "3층을 내려가라!",
+    title: "헬릭스 점프",
+    type: "normal",
+  },
+
+  {
     beatCount: 8,
     canvas: "fruitNinja",
     microscope: {
@@ -1191,16 +1311,16 @@ export const MICROGAMES = [
   },
 
   {
-    beatCount: 36,
-    canvas: "bubbleShooterBoss",
+    beatCount: 48,
+    canvas: "donkeyKongBoss",
     microscope: {
-      imageAlt: "버블슈터 빨간 버블",
-      imageSrc: "/games/bubble-shooter/images/red.png",
+      imageAlt: "동키콩 25M 스테이지",
+      imageSrc: "/games/donkey-kong/images/preview.png",
     },
-    control: "space",
-    id: "bubble-shooter-boss",
-    startPrompt: "버블을 터뜨려라!",
-    title: "버블슈터",
+    control: "arrowAndSpace",
+    id: "donkey-kong-boss",
+    startPrompt: "꼭대기까지 올라가라!",
+    title: "동키콩",
     type: "boss",
   },
 

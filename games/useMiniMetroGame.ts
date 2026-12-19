@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -181,7 +182,7 @@ export function useMiniMetroGame(): Readonly<{
       isReadyToClearRef.current = false;
       connectedStationIdsRef.current = [];
       if (clearTimerRef.current !== null) {
-        window.clearTimeout(clearTimerRef.current);
+        gameClock.clearTimeout(clearTimerRef.current);
         clearTimerRef.current = null;
       }
       setIsDragging(true);
@@ -216,7 +217,7 @@ export function useMiniMetroGame(): Readonly<{
     bgmLibrary.playSoundEffect("miniMetroSuccess").catch((error: unknown) => {
       console.error(error);
     });
-    clearTimerRef.current = window.setTimeout(() => {
+    clearTimerRef.current = gameClock.setTimeout(() => {
       clearTimerRef.current = null;
       dispatchClear();
     }, CLEAR_AFTER_RELEASE_MS);
@@ -255,7 +256,7 @@ export function useMiniMetroGame(): Readonly<{
   useEffect(
     () => () => {
       if (clearTimerRef.current !== null) {
-        window.clearTimeout(clearTimerRef.current);
+        gameClock.clearTimeout(clearTimerRef.current);
       }
     },
     [],

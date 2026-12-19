@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -95,7 +96,7 @@ function createImage(src: string) {
 }
 
 function playOneShot(src: string, volume = 0.82) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.volume = volume;
   audio.play().catch((error: unknown) => {
@@ -362,17 +363,17 @@ export function useFlappyBirdGameCanvas(gameBeatCount: number) {
         Math.max(phaseDurationMs - state.elapsedMs, 0),
         phaseDurationMs,
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
     };

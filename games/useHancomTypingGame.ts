@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import type { ChangeEvent, CompositionEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { RHYTHM_DURATION_MS } from "@/hooks/useSynchronizedRhythm";
@@ -128,7 +129,7 @@ export function useHancomTypingGame(): Readonly<{
 
     setCompletedWords(nextProgress.completedWords);
     clearInput(completedInput);
-    window.requestAnimationFrame(() => {
+    gameClock.requestAnimationFrame(() => {
       clearInput(completedInput);
     });
 
@@ -159,7 +160,7 @@ export function useHancomTypingGame(): Readonly<{
     },
     onCompositionEnd: () => {
       isComposingRef.current = false;
-      window.requestAnimationFrame(syncTypedValueFromInput);
+      gameClock.requestAnimationFrame(syncTypedValueFromInput);
     },
     onCompositionStart: () => {
       isComposingRef.current = true;
@@ -167,12 +168,12 @@ export function useHancomTypingGame(): Readonly<{
   } satisfies HancomInputHandlers;
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
+    const intervalId = gameClock.setInterval(() => {
       setFallStep((currentStep) => Math.min(currentStep + 1, 10));
     }, RHYTHM_DURATION_MS);
 
     return () => {
-      window.clearInterval(intervalId);
+      gameClock.clearInterval(intervalId);
     };
   }, []);
 

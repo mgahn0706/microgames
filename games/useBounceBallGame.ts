@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -10,7 +11,10 @@ const BOUNCE_SOUND_SRC = "/games/bounce-ball/sounds/ball-bounce.mp3";
 const STAR_SOUND_SRC = "/games/bounce-ball/sounds/star-gain.mp3";
 
 const BALL_RADIUS = 7;
-const BALL_SPEED = 260;
+const BALL_SPEED = 184;
+const TAP_SPEED = 80;
+const ACCELERATION = 650;
+const LANDING_MARGIN = 5;
 const BLOCK_HEIGHT = 21;
 const BLOCK_WIDTH = 22;
 const BOUNCE_VELOCITY = -360;
@@ -20,14 +24,14 @@ const DEFAULT_BEAT_DURATION_MS = 500;
 const GRAVITY = 1050;
 const MAX_DELTA_MS = 40;
 const MAX_PHYSICS_STEP_MS = 8;
-const STAR_RADIUS = 10;
+const STAR_RADIUS = 14;
 const STAR_X = 595;
 const STAR_Y = 350;
 
 const PLATFORM_RUNS = [
   { tileCount: 4, x: 240, y: 390 },
   { tileCount: 6, x: 350, y: 375 },
-  { tileCount: 5, x: 500, y: 360 },
+  { tileCount: 8, x: 500, y: 360 },
 ] as const;
 const PLATFORM_TILES = PLATFORM_RUNS.flatMap(({ tileCount, x, y }) =>
   Array.from({ length: tileCount }, (_, index) => ({
@@ -44,6 +48,7 @@ type DirectionKeyState = Readonly<{
 }>;
 
 type GameState = {
+  checkpoint: (typeof PLATFORM_RUNS)[number];
   ballVX: number;
   ballVY: number;
   ballX: number;
@@ -69,6 +74,7 @@ function createImage(src: string) {
 
 function createInitialState() {
   return {
+    checkpoint: PLATFORM_RUNS[0],
     ballVX: 0,
     ballVY: BOUNCE_VELOCITY,
     ballX: START_X,
@@ -84,7 +90,7 @@ function dispatchClear() {
 }
 
 function playOneShot(src: string, volume: number) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.volume = volume;
   audio.play().catch((error: unknown) => {
@@ -108,10 +114,25 @@ function getBeatDurationMs(canvas: HTMLCanvasElement) {
     : DEFAULT_BEAT_DURATION_MS;
 }
 
-function updateHorizontalVelocity(state: GameState, keys: DirectionKeyState) {
+function updateHorizontalVelocity(
+  state: GameState,
+  keys: DirectionKeyState,
+  deltaSeconds: number,
+  speedScale: number,
+) {
   const direction = Number(keys.right) - Number(keys.left);
 
-  state.ballVX = direction * BALL_SPEED;
+  if (!direction) {
+    state.ballVX = 0;
+    return;
+  }
+  // Keep short taps precise at higher tempos, including after reversing direction.
+  const speed = Math.max(0, state.ballVX * direction);
+  const initial = TAP_SPEED / Math.max(1, speedScale);
+  const limit = Math.abs(state.ballX - STAR_X) < 36 ? 68 : BALL_SPEED;
+  state.ballVX =
+    direction *
+    Math.min(limit, Math.max(initial, speed) + ACCELERATION * deltaSeconds);
 }
 
 function landOnPlatform(
@@ -123,18 +144,19 @@ function landOnPlatform(
     return false;
   }
 
-  const platform = PLATFORM_TILES.find(
-    ({ x, y }) =>
+  const platform = PLATFORM_RUNS.find(
+    ({ x, y, tileCount }) =>
       previousBottom <= y &&
       nextBottom >= y &&
-      state.ballX + BALL_RADIUS > x + 1 &&
-      state.ballX - BALL_RADIUS < x + BLOCK_WIDTH - 1,
+      state.ballX + BALL_RADIUS >= x - LANDING_MARGIN &&
+      state.ballX - BALL_RADIUS <= x + tileCount * BLOCK_WIDTH + LANDING_MARGIN,
   );
 
   if (!platform) {
     return false;
   }
 
+  state.checkpoint = platform;
   state.ballY = platform.y - BALL_RADIUS;
   state.ballVY = BOUNCE_VELOCITY;
   playOneShot(BOUNCE_SOUND_SRC, 0.52);
@@ -145,7 +167,7 @@ function landOnPlatform(
 function hasCollectedStar(state: GameState) {
   return (
     Math.hypot(state.ballX - STAR_X, state.ballY - STAR_Y) <=
-    BALL_RADIUS + STAR_RADIUS - 3
+    BALL_RADIUS + STAR_RADIUS + 5
   );
 }
 
@@ -158,7 +180,7 @@ function stepPhysics(
   const deltaSeconds = (deltaMs / 1000) * speedScale;
   const previousBottom = state.ballY + BALL_RADIUS;
 
-  updateHorizontalVelocity(state, keys);
+  updateHorizontalVelocity(state, keys, deltaSeconds, speedScale);
   state.ballX = clamp(
     state.ballX + state.ballVX * deltaSeconds,
     BALL_RADIUS,
@@ -170,8 +192,10 @@ function stepPhysics(
   landOnPlatform(state, previousBottom, state.ballY + BALL_RADIUS);
 
   if (state.ballY - BALL_RADIUS > COURT_HEIGHT) {
-    state.ballX = START_X;
-    state.ballY = START_Y;
+    const { x, y, tileCount } = state.checkpoint;
+    state.ballVX = 0;
+    state.ballX = x + BLOCK_WIDTH * Math.floor(tileCount / 3);
+    state.ballY = y - BALL_RADIUS;
     state.ballVY = BOUNCE_VELOCITY;
   }
 
@@ -319,7 +343,10 @@ function drawScene(
   context.restore();
 }
 
-export function useBounceBallGameCanvas(gameBeatCount: number) {
+export function useBounceBallGameCanvas(
+  gameBeatCount: number,
+  isActive: boolean,
+) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const keyStateRef = useRef<DirectionKeyState>({
     left: false,
@@ -400,7 +427,7 @@ export function useBounceBallGameCanvas(gameBeatCount: number) {
 
       state.lastTimestamp = timestamp;
 
-      if (!state.hasCleared) {
+      if (isActive && !state.hasCleared) {
         state.elapsedMs += deltaMs;
         stepState(state, keyStateRef.current, deltaMs, beatDurationMs);
       }
@@ -413,24 +440,29 @@ export function useBounceBallGameCanvas(gameBeatCount: number) {
         canvasHeight,
         clamp(1 - state.elapsedMs / phaseDurationMs, 0, 1),
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
+    const resetKeys = () => {
+      keyStateRef.current = { left: false, right: false };
+    };
     stateRef.current = createInitialState();
-    keyStateRef.current = { left: false, right: false };
+    resetKeys();
+    window.addEventListener("blur", resetKeys);
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
+      window.removeEventListener("blur", resetKeys);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });
     };
-  }, [gameBeatCount]);
+  }, [gameBeatCount, isActive]);
 
   return canvasRef;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
@@ -112,12 +113,17 @@ function getContainLayout(width: number, height: number) {
   } satisfies BackgroundLayout;
 }
 
-function getPointerPoint(canvas: HTMLCanvasElement, event: PointerEvent) {
+function getPointerPoint(
+  canvas: HTMLCanvasElement,
+  event: PointerEvent,
+  width: number,
+  height: number,
+) {
   const bounds = canvas.getBoundingClientRect();
 
   return {
-    x: event.clientX - bounds.left,
-    y: event.clientY - bounds.top,
+    x: ((event.clientX - bounds.left) * width) / bounds.width,
+    y: ((event.clientY - bounds.top) * height) / bounds.height,
   } satisfies Point;
 }
 
@@ -194,106 +200,178 @@ function drawSelectionCircle(
   context.restore();
 }
 
-function drawGuideLabel(
-  context: CanvasRenderingContext2D,
-  text: string,
-  point: Point,
-  layout: BackgroundLayout,
-) {
-  const center = getCanvasPoint(point, layout);
-  const fontSize = Math.max(16, 30 * layout.scale);
-  const paddingX = Math.max(10, 18 * layout.scale);
-  const paddingY = Math.max(6, 10 * layout.scale);
-
-  context.save();
-  context.font = `900 ${fontSize}px Arial, Helvetica, sans-serif`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-
-  const labelWidth = context.measureText(text).width + paddingX * 2;
-  const labelHeight = fontSize + paddingY * 2;
-
-  context.fillStyle = "rgba(3, 12, 6, 0.86)";
-  context.strokeStyle = "rgba(88, 255, 86, 0.95)";
-  context.lineWidth = Math.max(2, 3 * layout.scale);
-  context.shadowBlur = 16 * layout.scale;
-  context.shadowColor = "rgba(88, 255, 86, 0.62)";
-  context.beginPath();
-  context.roundRect(
-    center.x - labelWidth / 2,
-    center.y - labelHeight / 2,
-    labelWidth,
-    labelHeight,
-    Math.max(6, 8 * layout.scale),
-  );
-  context.fill();
-  context.stroke();
-  context.shadowBlur = 0;
-  context.fillStyle = "#dcffdc";
-  context.fillText(text, center.x, center.y);
-  context.restore();
+function drawBeacon(c: CanvasRenderingContext2D, state: GameState) {
+  const target = state.isSelected ? MINERAL_TARGET : state.dragoon;
+  const pulse = Math.sin(state.frameElapsedMs / 120);
+  c.save();
+  c.translate(target.x, target.y - (state.isSelected ? 288 : 235) + pulse * 9);
+  c.lineJoin = "round";
+  c.textAlign = "center";
+  c.font = "bold 36px sans-serif";
+  c.lineWidth = 8;
+  c.strokeStyle = "#071205";
+  c.fillStyle = "#b4ff69";
+  const label = state.isSelected ? "미네랄 이동" : "드라군 선택";
+  c.strokeText(label, 0, -56);
+  c.fillText(label, 0, -56);
+  for (const y of [-35, -9]) {
+    c.beginPath();
+    c.moveTo(-30, y);
+    c.lineTo(0, y + 14);
+    c.lineTo(30, y);
+    c.lineTo(0, y + 34);
+    c.closePath();
+    c.stroke();
+    c.fill();
+  }
+  c.restore();
 }
 
-function drawSelectGuide(
-  context: CanvasRenderingContext2D,
-  frameElapsedMs: number,
-  dragoon: Point,
-  layout: BackgroundLayout,
+function drawConsole(
+  c: CanvasRenderingContext2D,
+  state: GameState,
+  images: Partial<Record<AssetKey, HTMLImageElement>>,
 ) {
-  const center = getCanvasPoint({ x: dragoon.x, y: dragoon.y - 16 }, layout);
-  const pulse = 0.5 + 0.5 * Math.sin(frameElapsedMs / 130);
-  const radiusX = (98 + pulse * 16) * layout.scale;
-  const radiusY = (42 + pulse * 7) * layout.scale;
+  const metal = c.createLinearGradient(0, 948, 0, 1242);
+  for (const [offset, color] of [
+    [0, "#fff4ae"],
+    [0.035, "#b08a47"],
+    [0.08, "#584423"],
+    [0.2, "#b88c45"],
+    [0.65, "#67502a"],
+    [0.89, "#382613"],
+    [1, "#ab864c"],
+  ] as const)
+    metal.addColorStop(offset, color);
+  function frame(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    cut: number,
+    fill: string | CanvasGradient,
+    edge: string,
+  ) {
+    c.beginPath();
+    c.moveTo(x + cut, y);
+    c.lineTo(x + w - cut, y);
+    c.lineTo(x + w, y + cut);
+    c.lineTo(x + w, y + h - cut);
+    c.lineTo(x + w - cut, y + h);
+    c.lineTo(x + cut, y + h);
+    c.lineTo(x, y + h - cut);
+    c.lineTo(x, y + cut);
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = edge;
+    c.lineWidth = 4;
+    c.stroke();
+  }
+  frame(-20, 966, 2304, 310, 50, metal, "#211707");
+  for (const [x, w] of [
+    [14, 530],
+    [552, 1020],
+    [1580, 670],
+  ]) {
+    frame(x, 948, w, 299, 48, metal, "#201709");
+    frame(x + 22, 972, w - 44, 250, 34, "#231b0d", "#efcb7d");
+    frame(x + 32, 982, w - 64, 230, 28, "#06131a", "#735e39");
+  }
 
-  context.save();
-  context.lineWidth = Math.max(3, 5 * layout.scale);
-  context.strokeStyle = `rgba(88, 255, 86, ${0.68 + pulse * 0.24})`;
-  context.shadowBlur = 18 * layout.scale;
-  context.shadowColor = "rgba(88, 255, 86, 0.82)";
-  context.beginPath();
-  context.ellipse(center.x, center.y, radiusX, radiusY, 0, 0, Math.PI * 2);
-  context.stroke();
-  context.beginPath();
-  context.moveTo(center.x, center.y - radiusY - 62 * layout.scale);
-  context.lineTo(center.x, center.y - radiusY - 12 * layout.scale);
-  context.stroke();
-  context.restore();
+  // Use the same world coordinates for the terrain and both radar blips.
+  c.save();
+  c.beginPath();
+  c.rect(64, 996, 430, 202);
+  c.clip();
+  if (isImageReady(images.background)) {
+    c.drawImage(
+      images.background,
+      0,
+      0,
+      BACKGROUND_WIDTH,
+      966,
+      64,
+      996,
+      430,
+      202,
+    );
+  }
+  c.fillStyle = "#00384455";
+  c.fillRect(64, 996, 430, 202);
+  c.strokeStyle = "#acfdf9";
+  c.lineWidth = 2;
+  c.strokeRect(68, 1000, 422, 194);
+  for (const p of [MINERAL_TARGET, state.dragoon]) {
+    c.fillStyle = p === MINERAL_TARGET ? "#4adaff" : "#69ff42";
+    c.fillRect(
+      64 + (p.x * 430) / BACKGROUND_WIDTH - 8,
+      996 + (p.y * 202) / 966 - 8,
+      16,
+      16,
+    );
+  }
+  c.restore();
 
-  drawGuideLabel(
-    context,
-    "먼저 선택",
-    { x: dragoon.x, y: dragoon.y - 230 },
-    layout,
-  );
-}
-
-function drawMineralGuide(
-  context: CanvasRenderingContext2D,
-  frameElapsedMs: number,
-  layout: BackgroundLayout,
-) {
-  const topLeft = getCanvasPoint(
-    { x: MINERAL_HOTSPOT.x, y: MINERAL_HOTSPOT.y },
-    layout,
-  );
-  const width = MINERAL_HOTSPOT.width * layout.scale;
-  const height = MINERAL_HOTSPOT.height * layout.scale;
-  const pulse = 0.5 + 0.5 * Math.sin(frameElapsedMs / 115);
-
-  context.save();
-  context.strokeStyle = `rgba(88, 255, 86, ${0.5 + pulse * 0.3})`;
-  context.lineWidth = Math.max(3, 5 * layout.scale);
-  context.shadowBlur = 18 * layout.scale;
-  context.shadowColor = "rgba(88, 255, 86, 0.62)";
-  context.strokeRect(topLeft.x, topLeft.y, width, height);
-  context.restore();
-
-  drawGuideLabel(
-    context,
-    "미네랄 클릭",
-    { x: MINERAL_TARGET.x, y: MINERAL_TARGET.y - 260 },
-    layout,
-  );
+  const selected = state.isSelected;
+  c.save();
+  c.translate(730, 1097);
+  for (let i = 0; i < 3; i++) {
+    c.strokeStyle = selected ? "#2a959b" : "#204351";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(0, 0, 110 - i * 16, 94 - i * 14, 0, 0, 2 * Math.PI);
+    c.stroke();
+  }
+  if (isImageReady(images.idle)) {
+    c.globalAlpha = selected ? 1 : 0.52;
+    c.drawImage(images.idle, -73, -98, 146, 196);
+  }
+  c.restore();
+  c.fillStyle = "#243f46";
+  for (let y = 992; y < 1208; y += 8) c.fillRect(620, y, 220, 2);
+  c.font = "bold 40px sans-serif";
+  c.fillStyle = selected ? "#f6edc3" : "#a0b9bc";
+  c.fillText("프로토스 드라군", 875, 1042);
+  c.font = "bold 30px monospace";
+  for (const [y, color, value] of [
+    [1092, "#56baff", 80],
+    [1151, "#68fb78", 100],
+  ] as const) {
+    c.fillStyle = selected ? color : "#385057";
+    for (let i = 0; i < 20; i++) c.fillRect(878 + i * 22, y - 19, 18, 23);
+    c.fillText(selected ? `${value}/${value}` : "— / —", 1350, y + 2);
+  }
+  const moving = !!state.moveTarget;
+  const status = state.hasCleared
+    ? "이동 완료"
+    : moving
+      ? "이동 중"
+      : selected
+        ? "미네랄 클릭"
+        : "유닛 선택";
+  c.font = "bold 30px sans-serif";
+  c.fillStyle = "#72bec8";
+  c.fillText("명령", 1800, 1060);
+  c.font = "bold 45px sans-serif";
+  c.fillStyle = "#aeff76";
+  c.fillText(status, 1800, 1130);
+  frame(1652, 1035, 116, 116, 18, "#0e3028", "#74985b");
+  c.beginPath();
+  c.moveTo(1674, 1056);
+  c.lineTo(1749, 1089);
+  c.lineTo(1716, 1099);
+  c.lineTo(1709, 1132);
+  c.closePath();
+  c.fillStyle = "#a7ff77";
+  c.fill();
+  for (let i = 0; i < 5; i++) {
+    c.fillStyle =
+      moving && Math.floor(state.frameElapsedMs / 85) % 5 === i
+        ? "#baff80"
+        : "#286064";
+    c.fillRect(2110 + i * 13, 1042, 7, 94);
+  }
 }
 
 function drawMoveMarker(
@@ -405,12 +483,6 @@ function drawScene(
 
   if (state.isSelected) {
     drawSelectionCircle(context, state.dragoon, layout);
-  } else {
-    drawSelectGuide(context, state.frameElapsedMs, state.dragoon, layout);
-  }
-
-  if (state.isSelected && state.moveTarget === null && !state.hasCleared) {
-    drawMineralGuide(context, state.frameElapsedMs, layout);
   }
 
   if (state.moveTarget !== null) {
@@ -418,6 +490,23 @@ function drawScene(
   }
 
   drawDragoon(context, state, images, layout);
+  context.save();
+  context.translate(layout.x, layout.y);
+  context.scale(layout.scale, layout.scale);
+  if (!state.moveTarget && !state.hasCleared) drawBeacon(context, state);
+  if (state.isSelected) {
+    context.fillStyle = "#071014";
+    context.fillRect(state.dragoon.x - 71, state.dragoon.y + 26, 142, 24);
+    for (let i = 0; i < 14; i++) {
+      const x = state.dragoon.x - 69 + i * 10;
+      context.fillStyle = "#52acff";
+      context.fillRect(x, state.dragoon.y + 28, 8, 9);
+      context.fillStyle = "#60ff48";
+      context.fillRect(x, state.dragoon.y + 39, 8, 9);
+    }
+  }
+  drawConsole(context, state, images);
+  context.restore();
 }
 
 function updateMovement(
@@ -500,10 +589,19 @@ export function useStarcraftMoveGameCanvas({
       }
 
       const layout = layoutRef.current;
-      const worldPoint = getWorldPoint(getPointerPoint(canvas, event), layout);
+      const worldPoint = getWorldPoint(
+        getPointerPoint(canvas, event, canvasWidth, canvasHeight),
+        layout,
+      );
 
       if (
-        getDistance(worldPoint, state.dragoon) <= DRAGOON_HIT_RADIUS &&
+        (getDistance(worldPoint, state.dragoon) <= DRAGOON_HIT_RADIUS ||
+          isPointInRect(worldPoint, {
+            x: state.dragoon.x - 72,
+            y: state.dragoon.y - DRAGOON_FRAME_HEIGHT,
+            width: 144,
+            height: DRAGOON_FRAME_HEIGHT,
+          })) &&
         state.moveTarget === null
       ) {
         event.preventDefault();
@@ -538,16 +636,16 @@ export function useStarcraftMoveGameCanvas({
         canvasWidth,
         canvasHeight,
       );
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     canvas.addEventListener("pointerdown", handlePointerDown);
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       canvas.removeEventListener("pointerdown", handlePointerDown);
     };

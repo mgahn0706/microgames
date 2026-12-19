@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -13,7 +14,7 @@ const ASSETS = {
 const APPLE_CELL = { x: 5, y: 2 } as const;
 const DEFAULT_BEAT_DURATION_MS = 500;
 const GRID_SIZE = 7;
-const SNAKE_STEP_BEAT_RATIO = 0.5;
+const SNAKE_STEP_BEAT_RATIO = 0.36;
 const INITIAL_SNAKE = [
   { x: 2, y: 4 },
   { x: 1, y: 4 },
@@ -48,7 +49,8 @@ type GameState = {
   elapsedMs: number;
   hasResolved: boolean;
   lastTimestamp: number | null;
-  nextDirection: Direction;
+  turns: Direction[];
+  waiting: boolean;
   pendingAppleEat: boolean;
   previousSnake: Cell[];
   snake: Cell[];
@@ -71,7 +73,7 @@ function dispatchFailure() {
 }
 
 function playSoundEffect(src: string) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.volume = 0.9;
   audio.play().catch((error: unknown) => {
@@ -114,7 +116,7 @@ async function preloadSnakeImages() {
 }
 
 function preloadSound(src: string) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.preload = "auto";
   audio.load();
@@ -137,7 +139,8 @@ function createInitialState() {
     elapsedMs: 0,
     hasResolved: false,
     lastTimestamp: null,
-    nextDirection: "right",
+    turns: [],
+    waiting: true,
     pendingAppleEat: false,
     previousSnake: [...INITIAL_SNAKE],
     snake: [...INITIAL_SNAKE],
@@ -217,9 +220,7 @@ function advanceSnake(state: GameState) {
     return;
   }
 
-  const direction = isOppositeDirection(state.direction, state.nextDirection)
-    ? state.direction
-    : state.nextDirection;
+  const direction = state.turns.shift() ?? state.direction;
   const vector = DIRECTION_VECTORS[direction];
   const head = state.snake[0];
   const previousSnake = state.snake;
@@ -233,10 +234,13 @@ function advanceSnake(state: GameState) {
   const isEatingApple = areSameCell(nextHead, APPLE_CELL);
   const collisionBody = isEatingApple ? state.snake : state.snake.slice(0, -1);
 
-  if (
-    isOutOfBounds(nextHead) ||
-    collisionBody.some((segment) => areSameCell(segment, nextHead))
-  ) {
+  if (isOutOfBounds(nextHead)) {
+    state.previousSnake = state.snake;
+    state.waiting = true;
+    state.stepAccumulatorMs = 0;
+    return;
+  }
+  if (collisionBody.some((segment) => areSameCell(segment, nextHead))) {
     resolveFailure(state);
     return;
   }
@@ -525,7 +529,7 @@ function drawScene(
   }
 }
 
-export function useSnakeGameCanvas(gameBeatCount: number) {
+export function useSnakeGameCanvas(gameBeatCount: number, isActive: boolean) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<LoadedImages | null>(null);
   const stateRef = useRef<GameState>(createInitialState());
@@ -573,8 +577,21 @@ export function useSnakeGameCanvas(gameBeatCount: number) {
 
       const state = stateRef.current;
 
-      if (!isOppositeDirection(state.direction, direction)) {
-        state.nextDirection = direction;
+      if (
+        !isActive ||
+        event.repeat ||
+        state.hasResolved ||
+        state.pendingAppleEat
+      )
+        return;
+      const last = state.turns.at(-1) ?? state.direction;
+      if (isOppositeDirection(last, direction)) return;
+      if (last !== direction && state.turns.length < 2)
+        state.turns.push(direction);
+      if (state.waiting) {
+        state.waiting = false;
+        state.stepAccumulatorMs = 0;
+        advanceSnake(state);
       }
     };
 
@@ -585,13 +602,16 @@ export function useSnakeGameCanvas(gameBeatCount: number) {
         state.lastTimestamp === null ? 0 : timestamp - state.lastTimestamp;
 
       beatDurationMs = getBeatDurationMs(canvas);
-      const stepIntervalMs = beatDurationMs * SNAKE_STEP_BEAT_RATIO;
+      const stepIntervalMs = Math.max(
+        125,
+        beatDurationMs * SNAKE_STEP_BEAT_RATIO,
+      );
 
       state.lastTimestamp = timestamp;
-      state.elapsedMs += deltaMs;
+      if (isActive) state.elapsedMs += deltaMs;
 
-      if (!state.hasResolved) {
-        state.stepAccumulatorMs += deltaMs;
+      if (isActive && !state.hasResolved) {
+        if (!state.waiting) state.stepAccumulatorMs += deltaMs;
 
         if (state.pendingAppleEat) {
           state.stepAccumulatorMs = Math.min(
@@ -641,7 +661,7 @@ export function useSnakeGameCanvas(gameBeatCount: number) {
         );
       }
 
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
@@ -660,15 +680,15 @@ export function useSnakeGameCanvas(gameBeatCount: number) {
 
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
     };
-  }, [gameBeatCount]);
+  }, [gameBeatCount, isActive]);
 
   return canvasRef;
 }

@@ -1,9 +1,11 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MICROGAME_BGM_BY_CANVAS } from "@/data/microgameBgmTracks";
 import type { Microgame } from "@/data/microgames";
+import { BEAR_REVEAL_MS } from "@/games/useMinigameExGame";
 import { SUDDEN_DEATH_ANIMATION_MS } from "@/games/useSurviveMolaMolaGame";
 import type { InstructionStep } from "@/hooks/useBeatGameRound";
 import { useMicrogameInput } from "@/hooks/useMicrogameInput";
@@ -57,7 +59,7 @@ export function usePracticeMicrogame(
       return;
     }
 
-    window.clearTimeout(earlySuccessResultTimerRef.current);
+    gameClock.clearTimeout(earlySuccessResultTimerRef.current);
     earlySuccessResultTimerRef.current = null;
   }, []);
 
@@ -130,27 +132,27 @@ export function usePracticeMicrogame(
       return;
     }
 
-    const formPhotoTimer = window.setTimeout(() => {
+    const formPhotoTimer = gameClock.setTimeout(() => {
       setInstructionStep("formPhoto");
     }, 2 * beatDurationMs);
-    const floorTimer = window.setTimeout(() => {
+    const floorTimer = gameClock.setTimeout(() => {
       setInstructionStep("floor");
     }, 4 * beatDurationMs);
-    const promptTransitionTimer = window.setTimeout(
+    const promptTransitionTimer = gameClock.setTimeout(
       () => {
         setInstructionStep("promptTransition");
       },
       (INSTRUCTION_BEATS - 1) * beatDurationMs,
     );
-    const startTimer = window.setTimeout(() => {
+    const startTimer = gameClock.setTimeout(() => {
       setPhase("playing");
     }, INSTRUCTION_BEATS * beatDurationMs);
 
     return () => {
-      window.clearTimeout(formPhotoTimer);
-      window.clearTimeout(floorTimer);
-      window.clearTimeout(promptTransitionTimer);
-      window.clearTimeout(startTimer);
+      gameClock.clearTimeout(formPhotoTimer);
+      gameClock.clearTimeout(floorTimer);
+      gameClock.clearTimeout(promptTransitionTimer);
+      gameClock.clearTimeout(startTimer);
     };
   }, [beatDurationMs, phase]);
 
@@ -159,42 +161,50 @@ export function usePracticeMicrogame(
       return;
     }
 
-    const startedAt = window.performance.now();
+    const startedAt = gameClock.now();
     const durationMs = microgame.beatCount * beatDurationMs;
     const resultDelayMs =
-      microgame.canvas === "surviveMolaMolaShrimp"
-        ? SUDDEN_DEATH_ANIMATION_MS
-        : 0;
+      microgame.canvas === "minigameExBearMeat"
+        ? BEAR_REVEAL_MS
+        : microgame.canvas === "surviveMolaMolaShrimp"
+          ? SUDDEN_DEATH_ANIMATION_MS
+          : 0;
     const endsAt = startedAt + durationMs;
     let timeoutFailureResultTimer: number | null = null;
-    const beatTimer = window.setInterval(() => {
-      const remainingMs = Math.max(endsAt - window.performance.now(), 0);
+    const beatTimer = gameClock.setInterval(() => {
+      const remainingMs = Math.max(endsAt - gameClock.now(), 0);
 
       setBeatsLeft(
         Math.min(Math.ceil(remainingMs / beatDurationMs), microgame.beatCount),
       );
     }, BEAT_PROGRESS_INTERVAL_MS);
-    const finishTimer = window.setTimeout(() => {
+    const finishTimer = gameClock.setTimeout(() => {
       setBeatsLeft(0);
       if (hasClearedRef.current) {
         showResult("success");
         return;
       }
 
-      timeoutFailureResultTimer = window.setTimeout(() => {
+      timeoutFailureResultTimer = gameClock.setTimeout(() => {
         timeoutFailureResultTimer = null;
         showResult("failure");
       }, resultDelayMs);
     }, durationMs);
 
     return () => {
-      window.clearInterval(beatTimer);
-      window.clearTimeout(finishTimer);
+      gameClock.clearInterval(beatTimer);
+      gameClock.clearTimeout(finishTimer);
       if (timeoutFailureResultTimer !== null) {
-        window.clearTimeout(timeoutFailureResultTimer);
+        gameClock.clearTimeout(timeoutFailureResultTimer);
       }
     };
-  }, [beatDurationMs, microgame.beatCount, microgame.canvas, phase, showResult]);
+  }, [
+    beatDurationMs,
+    microgame.beatCount,
+    microgame.canvas,
+    phase,
+    showResult,
+  ]);
 
   useEffect(() => {
     const canShowSuccessfulResultEarly =
@@ -211,7 +221,7 @@ export function usePracticeMicrogame(
       return;
     }
 
-    earlySuccessResultTimerRef.current = window.setTimeout(() => {
+    earlySuccessResultTimerRef.current = gameClock.setTimeout(() => {
       earlySuccessResultTimerRef.current = null;
 
       if (
@@ -272,7 +282,7 @@ export function usePracticeMicrogame(
       return;
     }
 
-    const returnTimer = window.setTimeout(() => {
+    const returnTimer = gameClock.setTimeout(() => {
       router.replace(
         `/microscope?speed=${formatPracticeSpeedMultiplier(
           practiceSpeedMultiplier,
@@ -281,7 +291,7 @@ export function usePracticeMicrogame(
     }, RESULT_BEATS * beatDurationMs);
 
     return () => {
-      window.clearTimeout(returnTimer);
+      gameClock.clearTimeout(returnTimer);
     };
   }, [beatDurationMs, phase, practiceSpeedMultiplier, router]);
 

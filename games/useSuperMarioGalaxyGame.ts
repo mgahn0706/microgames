@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -48,7 +49,7 @@ function dispatchClear() {
 }
 
 function startOneShotSound(src: string) {
-  const audio = new Audio(src);
+  const audio = gameClock.createAudio(src);
 
   audio.volume = 0.92;
   audio.play().catch((error: unknown) => {

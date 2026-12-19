@@ -1,0 +1,77 @@
+.burst,
+.flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: fade 460ms ease-out;
+}
+
+.flash {
+  border-radius: inherit;
+  background: #ff173d66;
+  box-shadow: inset 0 0 0 4px #ff726c, 0 0 32px #ff173d;
+  animation-duration: 320ms;
+}
+
+.burst {
+  display: grid;
+  place-items: center;
+}
+
+.burst::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 6px solid #ffb8a6;
+  background: radial-gradient(#fff5bc, #ff3629 42%, #df003588 69%);
+  box-shadow: 0 0 32px 12px #ff173d;
+  animation: expand 340ms ease-out forwards;
+}
+
+.burst span {
+  position: absolute;
+  width: 4%;
+  height: 19%;
+  background: linear-gradient(#fffabe, #ff352f 55%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 -5px 12px #ff173d;
+  animation: shoot 460ms ease-out forwards;
+}
+
+.burst span:nth-child(even) {
+  height: 13%;
+}
+
+.burst strong {
+  position: relative;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 1000;
+  color: white;
+  -webkit-text-stroke: 0.12em #b40821;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 8px #630017;
+}
+
+@keyframes fade {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes expand {
+  from { transform: scale(0.35); }
+  to { transform: scale(1.5); opacity: 0; }
+}
+
+@keyframes shoot {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(-540%) scale(0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst::before,
+  .burst span {
+    display: none;
+  }
+}

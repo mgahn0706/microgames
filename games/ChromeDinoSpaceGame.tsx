@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import type { Microgame } from "@/data/microgames";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -273,7 +274,7 @@ export function ChromeDinoSpaceGame(
           34,
           "#2f2f2f",
         );
-        animationFrame = window.requestAnimationFrame(render);
+        animationFrame = gameClock.requestAnimationFrame(render);
         return;
       }
 
@@ -366,7 +367,7 @@ export function ChromeDinoSpaceGame(
         );
       }
 
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     resizeCanvas();
@@ -385,11 +386,11 @@ export function ChromeDinoSpaceGame(
       });
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleSpace, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
       isDisposed = true;
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleSpace, { capture: true });
     };

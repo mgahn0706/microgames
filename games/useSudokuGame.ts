@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -169,7 +170,7 @@ function drawScene(
     const hasSelection = isMissing && state.selectedNumber !== null;
 
     if (isMissing) {
-      const pulse = (Math.sin(performance.now() / 180) + 1) / 2;
+      const pulse = (Math.sin(gameClock.now() / 180) + 1) / 2;
 
       context.fillStyle = hasCorrectAnswer
         ? `rgba(52, 211, 153, ${0.28 + pulse * 0.26})`
@@ -320,17 +321,17 @@ export function useSudokuGameCanvas() {
 
     const render = () => {
       drawScene(context, stateRef.current, canvasWidth, canvasHeight);
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = gameClock.requestAnimationFrame(render);
     };
 
     stateRef.current = createInitialState();
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleKeyDown, { capture: true });
-    animationFrame = window.requestAnimationFrame(render);
+    animationFrame = gameClock.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
+      gameClock.cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
     };

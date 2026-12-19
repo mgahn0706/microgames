@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -115,13 +116,13 @@ export function useZeldaOcarinaGame(): Readonly<{
 
   const resetProgress = useCallback(() => {
     if (feedbackTimerRef.current !== null) {
-      window.clearTimeout(feedbackTimerRef.current);
+      gameClock.clearTimeout(feedbackTimerRef.current);
     }
 
     setFeedback("wrong");
     setProgress(0);
 
-    feedbackTimerRef.current = window.setTimeout(() => {
+    feedbackTimerRef.current = gameClock.setTimeout(() => {
       setFeedback("idle");
       feedbackTimerRef.current = null;
     }, FEEDBACK_DURATION_MS);
@@ -130,7 +131,7 @@ export function useZeldaOcarinaGame(): Readonly<{
   useEffect(() => {
     audioByInputRef.current = Object.fromEntries(
       Object.entries(NOTE_SOUNDS).map(([input, soundSrc]) => {
-        const audio = new Audio(soundSrc);
+        const audio = gameClock.createAudio(soundSrc);
 
         audio.preload = "auto";
         audio.volume = 0.94;
@@ -141,7 +142,7 @@ export function useZeldaOcarinaGame(): Readonly<{
 
     return () => {
       if (feedbackTimerRef.current !== null) {
-        window.clearTimeout(feedbackTimerRef.current);
+        gameClock.clearTimeout(feedbackTimerRef.current);
       }
     };
   }, []);
@@ -171,7 +172,7 @@ export function useZeldaOcarinaGame(): Readonly<{
         if (nextProgress >= song.sequence.length) {
           hasClearedRef.current = true;
           if (feedbackTimerRef.current !== null) {
-            window.clearTimeout(feedbackTimerRef.current);
+            gameClock.clearTimeout(feedbackTimerRef.current);
             feedbackTimerRef.current = null;
           }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   MICROGAME_CLEAR_EVENT,
@@ -499,7 +500,7 @@ export function useBattleGroundGameCanvas({
     if (!isActive) {
       stateRef.current = createInitialState();
       if (failureTimerRef.current !== null) {
-        window.clearTimeout(failureTimerRef.current);
+        gameClock.clearTimeout(failureTimerRef.current);
         failureTimerRef.current = null;
       }
       planeSoundRef.current?.stop();
@@ -532,7 +533,7 @@ export function useBattleGroundGameCanvas({
     return () => {
       isDisposed = true;
       if (failureTimerRef.current !== null) {
-        window.clearTimeout(failureTimerRef.current);
+        gameClock.clearTimeout(failureTimerRef.current);
         failureTimerRef.current = null;
       }
       planeSoundRef.current?.stop();
@@ -577,10 +578,10 @@ export function useBattleGroundGameCanvas({
       planeSoundRef.current = null;
 
       if (failureTimerRef.current !== null) {
-        window.clearTimeout(failureTimerRef.current);
+        gameClock.clearTimeout(failureTimerRef.current);
       }
 
-      failureTimerRef.current = window.setTimeout(() => {
+      failureTimerRef.current = gameClock.setTimeout(() => {
         failureTimerRef.current = null;
         dispatchFailure();
       }, FAILURE_ANIMATION_MS);
@@ -591,7 +592,7 @@ export function useBattleGroundGameCanvas({
     return () => {
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       if (failureTimerRef.current !== null) {
-        window.clearTimeout(failureTimerRef.current);
+        gameClock.clearTimeout(failureTimerRef.current);
         failureTimerRef.current = null;
       }
     };
@@ -636,13 +637,13 @@ export function useBattleGroundGameCanvas({
 
       drawScene(context, state, totalDurationMs, imagesRef.current);
 
-      animationFrameId = window.requestAnimationFrame(render);
+      animationFrameId = gameClock.requestAnimationFrame(render);
     };
 
-    render(window.performance.now());
+    render(gameClock.now());
 
     return () => {
-      window.cancelAnimationFrame(animationFrameId);
+      gameClock.cancelAnimationFrame(animationFrameId);
     };
   }, [beatCount, beatDurationMs, isActive]);
 

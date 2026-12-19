@@ -1,5 +1,6 @@
 "use client";
 
+import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -126,15 +127,15 @@ export function useRhythmStarGame({
       return;
     }
 
-    window.clearTimeout(feedbackTimerRef.current);
+    gameClock.clearTimeout(feedbackTimerRef.current);
     feedbackTimerRef.current = null;
   }, []);
 
   const showFeedback = useCallback(
     (judgement: RhythmStarJudgement) => {
       clearFeedbackTimer();
-      setFeedback({ id: window.performance.now(), judgement });
-      feedbackTimerRef.current = window.setTimeout(() => {
+      setFeedback({ id: gameClock.now(), judgement });
+      feedbackTimerRef.current = gameClock.setTimeout(() => {
         setFeedback(null);
         feedbackTimerRef.current = null;
       }, FEEDBACK_DURATION_MS);
@@ -144,11 +145,11 @@ export function useRhythmStarGame({
 
   const showLaneGlow = useCallback((laneIndex: number) => {
     if (laneGlowTimerRef.current !== null) {
-      window.clearTimeout(laneGlowTimerRef.current);
+      gameClock.clearTimeout(laneGlowTimerRef.current);
     }
 
     setActiveLaneIndex(laneIndex);
-    laneGlowTimerRef.current = window.setTimeout(() => {
+    laneGlowTimerRef.current = gameClock.setTimeout(() => {
       setActiveLaneIndex(null);
       laneGlowTimerRef.current = null;
     }, LANE_GLOW_DURATION_MS);
@@ -210,14 +211,14 @@ export function useRhythmStarGame({
 
         return nextNotes;
       });
-      animationFrameRef.current = window.requestAnimationFrame(tick);
+      animationFrameRef.current = gameClock.requestAnimationFrame(tick);
     };
 
-    animationFrameRef.current = window.requestAnimationFrame(tick);
+    animationFrameRef.current = gameClock.requestAnimationFrame(tick);
 
     return () => {
       if (animationFrameRef.current !== null) {
-        window.cancelAnimationFrame(animationFrameRef.current);
+        gameClock.cancelAnimationFrame(animationFrameRef.current);
       }
 
       animationFrameRef.current = null;
@@ -285,7 +286,7 @@ export function useRhythmStarGame({
   useEffect(
     () => () => {
       if (laneGlowTimerRef.current !== null) {
-        window.clearTimeout(laneGlowTimerRef.current);
+        gameClock.clearTimeout(laneGlowTimerRef.current);
       }
     },
     [],
