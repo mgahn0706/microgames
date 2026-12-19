@@ -71,6 +71,7 @@ export type MicrogameCanvas =
   | "modooMarble"
   | "nanaimoBulletHell"
   | "nintendogsPet"
+  | "pacMan"
   | "pianoMelody"
   | "pinballSurvival"
   | "pikachuVolleyball"
@@ -1377,6 +1378,20 @@ export const MICROGAMES = [
     id: "kartrider-village-canal-course",
     startPrompt: "완주해라!",
     title: "카트라이더",
+    type: "boss",
+  },
+
+  {
+    beatCount: 36,
+    canvas: "pacMan",
+    microscope: {
+      imageAlt: "팩맨과 유령",
+      imageSrc: "/games/pac-man/images/icon.png",
+    },
+    control: "arrowKeys",
+    id: "pac-man",
+    startPrompt: "유령을 두 마리 먹어라!",
+    title: "팩맨",
     type: "boss",
   },
 

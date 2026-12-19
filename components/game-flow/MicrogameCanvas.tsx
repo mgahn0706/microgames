@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { ArcadeGame } from "@/games/ArcadeGame";
 import { SuperMarioWantedGame } from "@/games/SuperMarioWantedGame";
 import { PokemonDpGame } from "@/games/PokemonDpGame";
@@ -167,6 +168,7 @@ function renderGameCanvas(
   }
 
   if (
+    microgame.canvas === "pacMan" ||
     microgame.canvas === "cookingMama" ||
     microgame.canvas === "cutTheRope" ||
     microgame.canvas === "stack" ||
@@ -569,11 +571,11 @@ function renderGameCanvas(
   return <DefaultMicrogameCanvas microgame={microgame} />;
 }
 
-export function MicrogameCanvas({
+export const MicrogameCanvas = memo(function MicrogameCanvas({
   beatsLeft,
   beatDurationMs,
   isActive,
   microgame,
 }: GameCanvasProps) {
   return renderGameCanvas(microgame, beatDurationMs, isActive, beatsLeft);
-}
+});

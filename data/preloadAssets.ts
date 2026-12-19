@@ -8,6 +8,13 @@ export const FORM_GUIDE_ASSETS = new Set(
 );
 
 export const ALL_GAME_PRELOAD_ASSETS = [
+  "/games/pac-man/images/sheet.png",
+  "/games/pac-man/sounds/intro.mp3",
+  "/games/pac-man/sounds/dot.mp3",
+  "/games/pac-man/sounds/dot-alt.mp3",
+  "/games/pac-man/sounds/power.mp3",
+  "/games/pac-man/sounds/eat.mp3",
+  "/games/pac-man/sounds/death.mp3",
   "/games/cooking-mama/images/DS _ DSi - Cooking Mama - Miscellaneous - Mama.png",
   "/games/cooking-mama/images/menu_023b.NCGR.png",
   "/games/cooking-mama/images/menu_101c.NCER_1.png",

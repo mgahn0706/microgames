@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FAST_START_INITIAL_SPEED_MULTIPLIER,
   type ChallengeModes,
@@ -81,61 +81,24 @@ function shuffleMicrogames(microgames: readonly Microgame[], seed: number) {
 }
 
 function getRoundMicrogame(roundNumber: number, sessionSeed: number) {
-  const bagStates: Record<
-    string,
-    {
-      bag: Microgame[];
-      previousMicrogame: Microgame | undefined;
-      refillCount: number;
-    }
-  > = {};
-  let selectedMicrogame: Microgame | undefined;
+  if (roundNumber < 1) throw new Error("Round number must be at least 1.");
 
-  for (
-    let currentRoundNumber = 1;
-    currentRoundNumber <= roundNumber;
-    currentRoundNumber += 1
-  ) {
-    const microgamePool = getMicrogamePoolForRound(currentRoundNumber);
-    const bagKey = microgamePool.map(({ id }) => id).join("|");
-    const bagState = bagStates[bagKey] ?? {
-      bag: [],
-      previousMicrogame: undefined,
-      refillCount: 0,
-    };
-    const shouldRefill = bagState.bag.length === 0;
-    const refillSeed =
-      (sessionSeed +
-        getStringHash(bagKey) +
-        bagState.refillCount * 2654435761) >>>
-      0;
-    const nextBag = shouldRefill
-      ? avoidImmediateMicrogameRepeat(
-          shuffleMicrogames(microgamePool, refillSeed),
-          bagState.previousMicrogame,
-        )
-      : bagState.bag;
-    const [nextMicrogame, ...remainingMicrogames] = nextBag;
-
-    if (!nextMicrogame) {
-      throw new Error("Microgame pool must include at least one game.");
-    }
-
-    selectedMicrogame = nextMicrogame;
-    bagStates[bagKey] = {
-      bag: remainingMicrogames,
-      previousMicrogame: nextMicrogame,
-      refillCount: shouldRefill
-        ? bagState.refillCount + 1
-        : bagState.refillCount,
-    };
+  // The two pools shuffle independently. Only replay refills of the requested pool.
+  const pool = getMicrogamePoolForRound(roundNumber);
+  const seed = sessionSeed + getStringHash(pool.map(({ id }) => id).join("|"));
+  let index = 0;
+  for (let round = 1; round < roundNumber; round += 1) {
+    if (getMicrogamePoolForRound(round) === pool) index += 1;
   }
 
-  if (!selectedMicrogame) {
-    throw new Error("Round number must be at least 1.");
+  let bag = shuffleMicrogames(pool, seed >>> 0);
+  for (let refill = 1; refill <= Math.floor(index / pool.length); refill += 1) {
+    bag = avoidImmediateMicrogameRepeat(
+      shuffleMicrogames(pool, (seed + refill * 2654435761) >>> 0),
+      bag[bag.length - 1],
+    );
   }
-
-  return selectedMicrogame;
+  return bag[index % pool.length];
 }
 
 function avoidImmediateMicrogameRepeat(
@@ -207,19 +170,18 @@ export function GameScreen({
     confirmSuccessFeedback,
     gameBeatCount,
     instructionStep,
+    microgame,
     phase,
     recordFailure,
     recordSuccess,
     roundNumber,
     roundResult,
   } = useBeatGameRound({
-    getGameBeatCount: (nextRoundNumber) =>
-      getMicrogameForRound(nextRoundNumber).beatCount,
-    getGameTimeoutDelayMs: (nextRoundNumber) =>
-      getMicrogameForRound(nextRoundNumber).canvas === "minigameExBearMeat"
+    getMicrogameForRound,
+    getGameTimeoutDelayMs: (game) =>
+      game.canvas === "minigameExBearMeat"
         ? BEAR_REVEAL_MS
-        : getMicrogameForRound(nextRoundNumber).canvas ===
-            "surviveMolaMolaShrimp"
+        : game.canvas === "surviveMolaMolaShrimp"
           ? SUDDEN_DEATH_ANIMATION_MS
           : 0,
     initialSpeedMultiplier: challengeModes.fastStart
@@ -236,11 +198,6 @@ export function GameScreen({
   });
   const { getStaggeredRhythmStyle, rhythmStyle } =
     useSynchronizedRhythm(beatDurationMs);
-  const microgame = useMemo(
-    () => getMicrogameForRound(roundNumber),
-    [getMicrogameForRound, roundNumber],
-  );
-
   const backdropTone =
     phase === "bossStage" || phase === "speedUp" ? "warning" : "default";
   const shouldShowCanvasTransition =

@@ -189,13 +189,18 @@ export function MicrogameRoundScreen({
       }`}
     >
       <MicrogameCanvas
-        beatsLeft={beatsLeft}
+        beatsLeft={
+          microgame.canvas === "leagueChampionBan"
+            ? beatsLeft
+            : microgame.beatCount
+        }
         beatDurationMs={beatDurationMs}
         isActive={!isTransitioning}
         key={`${roundNumber}-${microgame.id}`}
         microgame={microgame}
       />
-      {isTransitioning || microgame.canvas === "crazyArcade" ||
+      {isTransitioning ||
+      microgame.canvas === "crazyArcade" ||
       microgame.canvas === "leagueChampionBan" ? null : (
         <>
           <div className="timer-beat-shell absolute left-4 top-4 z-50 size-28 sm:left-6 sm:top-6 sm:size-32">

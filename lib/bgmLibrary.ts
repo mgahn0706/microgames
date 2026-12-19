@@ -111,6 +111,12 @@ export type SoundEffectTrack =
   | "ropeCut"
   | "ropeYum"
   | "helixPop"
+  | "pacIntro"
+  | "pacDot"
+  | "pacDotAlt"
+  | "pacPower"
+  | "pacEat"
+  | "pacDeath"
   | "stackPerfect"
   | "stackNote1"
   | "stackNote2"
@@ -297,6 +303,12 @@ const SOUND_EFFECT_TRACK_PATHS = {
   ropeCut: "/games/cut-the-rope/sounds/cut.mp3",
   ropeYum: "/games/cut-the-rope/sounds/yum.mp3",
   helixPop: "/games/helix-jump/sounds/pop.wav",
+  pacIntro: "/games/pac-man/sounds/intro.mp3",
+  pacDot: "/games/pac-man/sounds/dot.mp3",
+  pacDotAlt: "/games/pac-man/sounds/dot-alt.mp3",
+  pacPower: "/games/pac-man/sounds/power.mp3",
+  pacEat: "/games/pac-man/sounds/eat.mp3",
+  pacDeath: "/games/pac-man/sounds/death.mp3",
   stackPerfect: "/games/stack/sounds/perfect.mp3",
   stackNote1: "/games/stack/sounds/note1.mp3",
   stackNote2: "/games/stack/sounds/note2.mp3",
@@ -617,19 +629,26 @@ class BgmLibrary {
   }
 
   async preloadAll() {
-    const staticTrackPreloads = (
-      Object.keys(STATIC_AUDIO_TRACK_PATHS) as (BgmTrack | SoundEffectTrack)[]
-    )
-      .filter((track) => !AUDIO_PRELOAD_SKIP_TRACKS.has(track))
-      .map((track) => this.loadTrack(track));
-    const themeTrackPreloads = Object.values(BGM_THEME_TRACK_PATHS).flatMap(
-      (tracks) =>
-        (Object.entries(tracks) as [BgmThemeTrack, string][])
-          .filter(([track]) => !AUDIO_PRELOAD_SKIP_TRACKS.has(track))
-          .map(([track, trackPath]) => this.loadTrackPath(track, trackPath)),
-    );
+    const jobs = new Map<string, BgmTrack | SoundEffectTrack>();
+    for (const [track, path] of Object.entries(STATIC_AUDIO_TRACK_PATHS)) {
+      jobs.set(path, track as BgmTrack | SoundEffectTrack);
+    }
+    for (const theme of Object.values(BGM_THEME_TRACK_PATHS)) {
+      for (const [track, path] of Object.entries(theme)) {
+        jobs.set(path, track as BgmThemeTrack);
+      }
+    }
 
-    await Promise.all([...staticTrackPreloads, ...themeTrackPreloads]);
+    // Bound concurrent downloads and decodes without deferring any gameplay audio.
+    const pending = jobs.entries();
+    const worker = async () => {
+      for (const [path, track] of pending) {
+        if (!AUDIO_PRELOAD_SKIP_TRACKS.has(track)) {
+          await this.loadTrackPath(track, path);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: 12 }, worker));
   }
 
   setBeatDurationMs(beatDurationMs: number) {
@@ -952,6 +971,45 @@ class BgmLibrary {
     return this.loadTrackPath(track, trackPath);
   }
 
+  private async fetchAudioBuffer(
+    track: BgmTrack | SoundEffectTrack,
+    path: string,
+  ) {
+    const decode = async (response: Response) => {
+      if (!response.ok) throw new Error(`Failed to load BGM track: ${track}`);
+      return this.getAudioContext().decodeAudioData(
+        await response.arrayBuffer(),
+      );
+    };
+
+    // Only fixed-length game cues use a prefix. Full songs, loops and SFX
+    // depend on the decoded file duration and must keep the entire buffer.
+    if (
+      path.endsWith(".mp3") &&
+      track in BGM_TRACK_SOURCE_BEAT_DURATION_SECONDS
+    ) {
+      const cue = track as keyof typeof BGM_TRACK_BEATS;
+      const end =
+        (BGM_TRACK_SOURCE_START_SECONDS[cue] ?? 0) +
+        BGM_TRACK_BEATS[cue] * BGM_TRACK_SOURCE_BEAT_DURATION_SECONDS[cue]!;
+      // Allow for ID3 artwork, 320 kbps audio and an extra second of frames.
+      const bytes = 192 * 1024 + Math.ceil((end + 1) * 40000);
+      try {
+        const response = await fetch(path, {
+          headers: { Range: `bytes=0-${bytes - 1}` },
+        });
+        if (response.status === 200) return decode(response);
+        if (response.status === 206) {
+          const buffer = await decode(response);
+          if (buffer.duration >= end) return buffer;
+        }
+      } catch {
+        // Some browsers require a complete MP3, or the server rejects ranges.
+      }
+    }
+    return decode(await fetch(path));
+  }
+
   private async loadTrackPath(
     track: BgmTrack | SoundEffectTrack,
     trackPath: string,
@@ -968,17 +1026,7 @@ class BgmLibrary {
       return loadingBuffer;
     }
 
-    const nextLoadingBuffer = fetch(trackPath)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Failed to load BGM track: ${track}`);
-        }
-
-        return response.arrayBuffer();
-      })
-      .then((arrayBuffer) =>
-        this.getAudioContext().decodeAudioData(arrayBuffer),
-      )
+    const nextLoadingBuffer = this.fetchAudioBuffer(track, trackPath)
       .then((audioBuffer) => {
         this.buffers.set(trackPath, audioBuffer);
         this.loadingBuffers.delete(trackPath);

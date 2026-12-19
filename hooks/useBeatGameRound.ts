@@ -1,5 +1,6 @@
 "use client";
 
+import type { Microgame } from "@/data/microgames";
 import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameRoundResult } from "@/hooks/useGameScreenFlow";
@@ -42,9 +43,8 @@ const PHASE_LABELS = {
 } satisfies Record<GameRoundPhase, string>;
 
 type UseBeatGameRoundParams = Readonly<{
-  gameBeatCount?: number;
-  getGameBeatCount?: (roundNumber: number) => number;
-  getGameTimeoutDelayMs?: (roundNumber: number) => number;
+  getMicrogameForRound: (roundNumber: number) => Microgame;
+  getGameTimeoutDelayMs?: (game: Microgame) => number;
   initialSpeedMultiplier?: number;
   noControlHints?: boolean;
   shouldPlayOneUp: boolean;
@@ -120,8 +120,7 @@ function getPhaseBeatDurationMs(
 }
 
 export function useBeatGameRound({
-  gameBeatCount = DEFAULT_GAME_BEATS,
-  getGameBeatCount,
+  getMicrogameForRound,
   getGameTimeoutDelayMs,
   initialSpeedMultiplier = 1,
   noControlHints = false,
@@ -153,8 +152,12 @@ export function useBeatGameRound({
     number | null
   >(null);
   const [shouldOneUpAfterResult, setShouldOneUpAfterResult] = useState(false);
-  const currentGameBeatCount = getGameBeatCount?.(roundNumber) ?? gameBeatCount;
-  const currentGameTimeoutDelayMs = getGameTimeoutDelayMs?.(roundNumber) ?? 0;
+  const microgame = useMemo(
+    () => getMicrogameForRound(roundNumber),
+    [getMicrogameForRound, roundNumber],
+  );
+  const currentGameBeatCount = microgame.beatCount;
+  const currentGameTimeoutDelayMs = getGameTimeoutDelayMs?.(microgame) ?? 0;
   const phaseBeatCount = getPhaseBeatCount(
     phase,
     currentGameBeatCount,
@@ -376,35 +379,25 @@ export function useBeatGameRound({
     const startedAt = gameClock.now();
     const phaseEndsAt = startedAt + phaseBeatCount * beatDurationMs;
 
-    const initialBeatTimer = gameClock.setTimeout(() => {
-      setGameBeatProgress({
-        beatsLeft: phaseBeatCount,
-        key: beatProgressKey,
-      });
-    }, 0);
-
+    // Keep the same polling cadence and final tick without re-rendering on every poll.
+    let lastBeat = phaseBeatCount;
+    const publishBeat = (beatsLeft: number) => {
+      if (lastBeat === beatsLeft) return;
+      lastBeat = beatsLeft;
+      setGameBeatProgress({ beatsLeft, key: beatProgressKey });
+    };
     const beatTimer = gameClock.setInterval(() => {
       const remainingMs = Math.max(phaseEndsAt - gameClock.now(), 0);
-      const beatsLeft = Math.ceil(remainingMs / beatDurationMs);
-
-      setGameBeatProgress({
-        beatsLeft: Math.min(beatsLeft, phaseBeatCount),
-        key: beatProgressKey,
-      });
+      publishBeat(
+        Math.min(Math.ceil(remainingMs / beatDurationMs), phaseBeatCount),
+      );
     }, BEAT_PROGRESS_INTERVAL_MS);
-
     const finalBeatTimer = gameClock.setTimeout(
-      () => {
-        setGameBeatProgress({
-          beatsLeft: 0,
-          key: beatProgressKey,
-        });
-      },
+      () => publishBeat(0),
       Math.max(phaseBeatCount * beatDurationMs - BEAT_PROGRESS_INTERVAL_MS, 0),
     );
 
     return () => {
-      gameClock.clearTimeout(initialBeatTimer);
       gameClock.clearInterval(beatTimer);
       gameClock.clearTimeout(finalBeatTimer);
     };
@@ -473,6 +466,7 @@ export function useBeatGameRound({
       confirmSuccessFeedback: () => {
         setSuccessFeedbackRound(roundNumber);
       },
+      microgame,
       gameBeatCount: currentGameBeatCount,
       instructionStep,
       phase,
@@ -492,6 +486,7 @@ export function useBeatGameRound({
       beatDurationMs,
       beatsLeft,
       currentGameBeatCount,
+      microgame,
       instructionStep,
       phase,
       phaseBeatCount,

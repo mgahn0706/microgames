@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { gameClock } from "@/lib/gameClock";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
+import { createPacMan } from "./arcade/pacMan";
 import { createStack } from "./arcade/stack";
 import { createHelix } from "./arcade/helix";
 import { createCookingMama } from "./arcade/cookingMama";
@@ -8,6 +9,7 @@ import { createRope } from "./arcade/rope";
 import type { Round, Point } from "./arcade/shared";
 
 const factories = {
+  pacMan: createPacMan,
   stack: createStack,
   helixJump: createHelix,
   cutTheRope: createRope,
@@ -40,9 +42,13 @@ export function useArcadeGame(
     }, beatDurationMs);
     const held = new Set<string>();
     function down(e: KeyboardEvent) {
+      if (!active.current || won) return;
+      if (round.turn && e.code.startsWith("Arrow")) {
+        e.preventDefault();
+        if (!e.repeat) round.turn(e.code);
+        return;
+      }
       if (
-        !active.current ||
-        won ||
         !(round.place
           ? e.code === "Space"
           : game === "helixJump" &&

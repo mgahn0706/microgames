@@ -4,6 +4,7 @@ export type Context = CanvasRenderingContext2D;
 export type Round = {
   draw: (ctx: Context) => void;
   step: (beats: number, direction: number) => void;
+  turn?: (code: string) => void;
   place?: () => void;
   grab?: (point: Point) => boolean;
   drop?: (point: Point | null) => void;
