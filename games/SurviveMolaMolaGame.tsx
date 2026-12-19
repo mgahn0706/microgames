@@ -4,9 +4,9 @@ import Image from "next/image";
 import type { Microgame } from "@/data/microgames";
 import { useSurviveMolaMolaGame } from "@/games/useSurviveMolaMolaGame";
 
-const BACKGROUND_SRC = "/games/survive-mola-mola/images/background.png";
+const BACKGROUND_SRC = "/games/survive-mola-mola/images/background.webp";
 const DEATH_MOLA_MOLA_SRC =
-  "/games/survive-mola-mola/images/death-mola-mola.png";
+  "/games/survive-mola-mola/images/death-mola-mola.webp";
 const MOLA_MOLA_SRC = "/games/survive-mola-mola/images/mola-mola.png";
 const SHRIMP_SRC = "/games/survive-mola-mola/images/shrimp.png";
 const SHRIMP_LAYOUT = [

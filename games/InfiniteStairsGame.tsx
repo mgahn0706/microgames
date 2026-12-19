@@ -8,9 +8,9 @@ import {
 } from "@/games/useInfiniteStairsGame";
 
 const BACKGROUND_SRC = "/games/infinite-stairs/images/background.webp";
-const IDLE_PLAYER_SRC = "/games/infinite-stairs/images/player-first-idle.png";
+const IDLE_PLAYER_SRC = "/games/infinite-stairs/images/player-first-idle.webp";
 const GOING_UP_PLAYER_SRC =
-  "/games/infinite-stairs/images/player-going-up.png";
+  "/games/infinite-stairs/images/player-going-up.webp";
 const STAIR_SRC = "/games/infinite-stairs/images/stair-brick.png";
 const BACKGROUND_ASPECT_RATIO = 1672 / 941;
 const STAIR_ASPECT_RATIO = 222 / 424;

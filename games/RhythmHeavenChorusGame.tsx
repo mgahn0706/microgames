@@ -8,8 +8,8 @@ import {
 } from "@/games/useRhythmHeavenChorusGame";
 
 const BACKGROUND_SRC = "/games/rhythm-heaven/images/background.png";
-const SINGING_SRC = "/games/rhythm-heaven/images/chorus-man-singing.png";
-const IDLE_SRC = "/games/rhythm-heaven/images/chorus-man-idle.png";
+const SINGING_SRC = "/games/rhythm-heaven/images/chorus-man-singing.webp";
+const IDLE_SRC = "/games/rhythm-heaven/images/chorus-man-idle.webp";
 const SINGER_LAYOUT = [
   {
     id: "first",

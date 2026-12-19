@@ -29,7 +29,7 @@ export function MaplestoryRuneGame({
         fill
         priority
         sizes="100vw"
-        src="/games/maple-story-rune/images/field.png"
+        src="/games/maple-story-rune/images/field.webp"
         unoptimized
       />
       <div className="absolute inset-0 bg-black/35" />
@@ -45,7 +45,7 @@ export function MaplestoryRuneGame({
             fill
             priority
             sizes="304px"
-            src="/games/maple-story-rune/images/rune.png"
+            src="/games/maple-story-rune/images/rune.webp"
             unoptimized
           />
           {effectKey > 0 ? (

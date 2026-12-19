@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
 const ASSETS = {
-  background: "/games/the-world-hardest-game/images/background.png",
+  background: "/games/the-world-hardest-game/images/background.webp",
   obstacle: "/games/the-world-hardest-game/images/obstacle.png",
   player: "/games/the-world-hardest-game/images/player.png",
 } as const;

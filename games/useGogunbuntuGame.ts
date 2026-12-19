@@ -47,11 +47,11 @@ type GameState = {
 };
 
 const ASSETS = {
-  background: "/games/gogunbuntu/images/background.png",
-  coin: "/games/gogunbuntu/images/coin.png",
-  jumpingPlayer: "/games/gogunbuntu/images/jumping-player.png",
-  platform: "/games/gogunbuntu/images/platform.png",
-  runningPlayer: "/games/gogunbuntu/images/running-player.png",
+  background: "/games/gogunbuntu/images/background.webp",
+  coin: "/games/gogunbuntu/images/coin.webp",
+  jumpingPlayer: "/games/gogunbuntu/images/jumping-player.webp",
+  platform: "/games/gogunbuntu/images/platform.webp",
+  runningPlayer: "/games/gogunbuntu/images/running-player.webp",
 } as const;
 const SOUNDS = {
   coin: "/games/gogunbuntu/sounds/coin.mp3",

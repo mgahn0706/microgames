@@ -6,8 +6,8 @@ import { bgmLibrary } from "@/lib/bgmLibrary";
 
 const ASSETS = {
   background: "/games/fruit-ninja/images/background.webp",
-  watermelon: "/games/fruit-ninja/images/watermelon.png",
-  watermelonSliced: "/games/fruit-ninja/images/watermelon-sliced.png",
+  watermelon: "/games/fruit-ninja/images/watermelon.webp",
+  watermelonSliced: "/games/fruit-ninja/images/watermelon-sliced.webp",
 } as const;
 const DEFAULT_BEAT_DURATION_MS = 500;
 const MAX_DELTA_SECONDS = 1 / 30;

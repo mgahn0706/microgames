@@ -29,7 +29,7 @@ const COOKIE_RUN_ASSETS = {
   jump: "/games/cookie-run/images/cookie-jump.png",
   runA: "/games/cookie-run/images/cookie-run-A.png",
   runB: "/games/cookie-run/images/cookie-run-B.png",
-  slide: "/games/cookie-run/images/cookie-slide.png",
+  slide: "/games/cookie-run/images/cookie-slide.webp",
 } as const;
 const COOKIE_RUN_SOUNDS = {
   jump: "/games/cookie-run/sounds/cookie-jump.mp3",

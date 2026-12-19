@@ -50,12 +50,14 @@ export type BgmTrack =
   | "molaMolaSuddenDeath"
   | "nanaimo"
   | "nintendogs"
+  | "pikachuVolleyball"
   | "poppyPlaytime"
   | "pokerouge"
   | "pokemon"
   | "pokemonMysteryDungeon"
   | "pokemonTcgPocket"
   | "rhythmHero"
+  | "discDog"
   | "rhythmStar"
   | "rummikub"
   | "starcraft"
@@ -87,6 +89,12 @@ export type SoundEffectTrack =
   | "battleGroundPlane"
   | "bubbleShooterPop"
   | "bubbleShooterShoot"
+  | "kingdomDarkchoco"
+  | "kingdomEspresso"
+  | "kingdomLicorice"
+  | "kingdomPomegranate"
+  | "kingdomVampire"
+  | "kingdomSkill"
   | "cookieRunJump"
   | "cookieRunSlide"
   | "crazyArcadeBombInstall"
@@ -114,6 +122,12 @@ export type SoundEffectTrack =
   | "pinballGameOver"
   | "pinballStart"
   | "poppyPlaytimeHandExtended"
+  | "volleyballSpike"
+  | "discDogJump"
+  | "discDogCatch"
+  | "discDogAllRight"
+  | "discDogLost"
+  | "volleyballSave"
   | "pongHit"
   | "poppyPlaytimeScanning"
   | "leagueChampionSelect"
@@ -192,14 +206,16 @@ const STATIC_BGM_TRACK_PATHS = {
   molaMolaSuddenDeath: "/games/survive-mola-mola/sounds/sudden-death-bgm.mp3",
   nanaimo: "/games/nana-imo/sounds/nanaimo-bgm.mp3",
   nintendogs: "/games/nintendogs/sounds/nintendogs-bgm.mp3",
+  pikachuVolleyball: "/games/pikachu-volleyball/sounds/round.mp3",
   poppyPlaytime: "/games/poppy-playtime/sounds/poppy-playtime-bgm.mp3",
-  pokerouge: "/games/pokerouge/sounds/pokegoruge-bgm.flac",
+  pokerouge: "/games/pokerouge/sounds/pokegoruge-bgm.mp3",
   pokemon: "/games/pokemon/sounds/pokemon-bgm.mp3",
   pokemonMysteryDungeon:
     "/games/pokemon-mystery-dungeon/sounds/bgm-mystery-dungeon.mp3",
   pokemonTcgPocket:
     "/games/pokemon-tcg-pocket/sounds/pokemon-card-pocket-bgm.mp3",
   rhythmHero: "/games/rhythm-hero/sounds/rhythm-hero-bgm.mp3",
+  discDog: "/games/rhythm-heaven-groove/sounds/round.mp3",
   rhythmStar: "/games/rhythm-star/sounds/rhythm-star-bgm.mp3",
   rummikub: "/games/rummikub/sounds/rummikub-bgm.mp3",
   starcraft: "/games/starcraft/sounds/starcraft-bgm.mp3",
@@ -218,6 +234,15 @@ const STATIC_BGM_TRACK_PATHS = {
 } satisfies Record<Exclude<BgmTrack, BgmThemeTrack>, string>;
 
 const SOUND_EFFECT_TRACK_PATHS = {
+  kingdomDarkchoco:
+    "/games/cookie-run-kingdom/sounds/skill-voice-darkchoco.wav",
+  kingdomEspresso: "/games/cookie-run-kingdom/sounds/skill-voice-espresso.wav",
+  kingdomLicorice: "/games/cookie-run-kingdom/sounds/skill-voice-licorice.wav",
+  kingdomPomegranate:
+    "/games/cookie-run-kingdom/sounds/skill-voice-pomegranate.wav",
+  kingdomVampire: "/games/cookie-run-kingdom/sounds/skill-voice-vampire.wav",
+  kingdomSkill: "/games/cookie-run-kingdom/sounds/skill-effect.wav",
+
   clear1: "/games/game-flow/sounds/clear-1.mp3",
   clear2: "/games/game-flow/sounds/clear-2.mp3",
   clear3: "/games/game-flow/sounds/clear-3.mp3",
@@ -263,6 +288,12 @@ const SOUND_EFFECT_TRACK_PATHS = {
   pinballGameOver: "/games/pinball/sounds/game-over.mp3",
   pinballStart: "/games/pinball/sounds/start.mp3",
   poppyPlaytimeHandExtended: "/games/poppy-playtime/sounds/hand-extended.mp3",
+  volleyballSpike: "/games/pikachu-volleyball/sounds/spike.wav",
+  discDogJump: "/games/rhythm-heaven-groove/sounds/flydisc_00_jump_00.fj.wav",
+  discDogCatch: "/games/rhythm-heaven-groove/sounds/flydisc_00_catch_00.fj.wav",
+  discDogAllRight: "/games/rhythm-heaven-groove/sounds/allright.mp3",
+  discDogLost: "/games/rhythm-heaven-groove/sounds/flydisc_00_lost_00.fj.wav",
+  volleyballSave: "/games/pikachu-volleyball/sounds/success.wav",
   pongHit: "/games/pong/sounds/pong-hit.mp3",
   poppyPlaytimeScanning: "/games/poppy-playtime/sounds/scanning.mp3",
   pokerougeBuy: "/games/pokerouge/sounds/buy.wav",
@@ -301,6 +332,12 @@ const BGM_TRACK_GAINS: Partial<Record<BgmTrack, number>> = {
 };
 const SOUND_EFFECT_GAIN = 0.86;
 const SOUND_EFFECT_TRACK_GAINS: Partial<Record<SoundEffectTrack, number>> = {
+  kingdomDarkchoco: 1,
+  kingdomEspresso: 1,
+  kingdomLicorice: 1,
+  kingdomPomegranate: 1,
+  kingdomVampire: 1,
+  kingdomSkill: 0.58,
   runeEffect: 1,
 };
 const ATTACK_FADE_SECONDS = 0.012;
@@ -352,12 +389,14 @@ const BGM_TRACK_BEATS = {
   nintendogs: 8,
   oneUp: 8,
   poppyPlaytime: 8,
+  pikachuVolleyball: 8,
   pokerouge: 8,
   pokemon: 12,
   pokemonMysteryDungeon: 8,
   pokemonTcgPocket: 12,
   mainLoop: 83,
   rhythmHero: 8,
+  discDog: 10,
   rhythmStar: 12,
   rummikub: 12,
   setup: 4,
@@ -394,8 +433,10 @@ const BGM_TRACK_SOURCE_BEAT_DURATION_SECONDS: Partial<
   nanaimo: DEFAULT_BEAT_DURATION_SECONDS,
   nintendogs: DEFAULT_BEAT_DURATION_SECONDS,
   poppyPlaytime: DEFAULT_BEAT_DURATION_SECONDS,
+  pikachuVolleyball: DEFAULT_BEAT_DURATION_SECONDS,
   pokerouge: DEFAULT_BEAT_DURATION_SECONDS,
   pokemonMysteryDungeon: DEFAULT_BEAT_DURATION_SECONDS,
+  discDog: DEFAULT_BEAT_DURATION_SECONDS,
   rhythmStar: DEFAULT_BEAT_DURATION_SECONDS,
   rummikub: DEFAULT_BEAT_DURATION_SECONDS,
   surviveMolaMola: DEFAULT_BEAT_DURATION_SECONDS,
@@ -438,7 +479,19 @@ type DesiredPlayback = Readonly<{
   track: BgmTrack;
 }>;
 
+const LOBBY_MUSIC_KEY = "microgames-lobby-music";
+
+function readLobbyMusicEnabled() {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(LOBBY_MUSIC_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 class BgmLibrary {
+  private lobbyMusicEnabled = readLobbyMusicEnabled();
   private audioContext: AudioContext | null = null;
   private bgmThemeId: BgmThemeId = DEFAULT_BGM_THEME_OPTION.id;
   private buffers = new Map<string, AudioBuffer>();
@@ -450,6 +503,22 @@ class BgmLibrary {
   private scheduledTransitionTimer: number | null = null;
   private beatDurationSeconds = DEFAULT_BEAT_DURATION_SECONDS;
   private timelineOriginSeconds = 0;
+
+  isLobbyMusicEnabled() {
+    return this.lobbyMusicEnabled;
+  }
+
+  setLobbyMusicEnabled(enabled: boolean) {
+    this.lobbyMusicEnabled = enabled;
+    try {
+      window.localStorage.setItem(LOBBY_MUSIC_KEY, enabled ? "on" : "off");
+    } catch {
+      // Keep the selection for this session when storage is unavailable.
+    }
+    if (this.desiredPlayback?.track === "mainLoop") {
+      void this.play("mainLoop", "loop", "now").catch(console.error);
+    }
+  }
 
   async unlock() {
     const audioContext = this.getAudioContext();
@@ -517,8 +586,18 @@ class BgmLibrary {
     return buffer.duration * 1000;
   }
 
-  async playSoundEffect(track: SoundEffectTrack) {
+  async preloadSoundEffects(tracks: readonly SoundEffectTrack[]) {
+    await Promise.all(tracks.map((track) => this.loadTrack(track)));
+  }
+
+  async playSoundEffect(
+    track: SoundEffectTrack,
+    timing?: Readonly<{ delayBeats: number; syncToTempo: boolean }>,
+  ) {
     const audioContext = this.getAudioContext();
+    const beatSeconds = this.beatDurationSeconds;
+    const startAt =
+      audioContext.currentTime + (timing?.delayBeats ?? 0) * beatSeconds;
     const buffer = await this.loadTrack(track);
     const gainNode = audioContext.createGain();
     const source = audioContext.createBufferSource();
@@ -531,7 +610,10 @@ class BgmLibrary {
       this.getSoundEffectGain(track),
       audioContext.currentTime,
     );
-    source.start(audioContext.currentTime);
+    if (timing?.syncToTempo) {
+      source.playbackRate.value = DEFAULT_BEAT_DURATION_SECONDS / beatSeconds;
+    }
+    source.start(Math.max(startAt, audioContext.currentTime));
 
     source.onended = () => {
       hasStopped = true;
@@ -567,6 +649,12 @@ class BgmLibrary {
     mode: BgmPlaybackMode,
     startPolicy: BgmStartPolicy = mode === "loop" ? "beat" : "now",
   ) {
+    if (track === "mainLoop" && !this.lobbyMusicEnabled) {
+      // Cancel any pending load but remember what to resume on unmute.
+      this.stop();
+      this.desiredPlayback = { mode, startPolicy, track };
+      return;
+    }
     this.desiredPlayback = { mode, startPolicy, track };
     const requestId = this.playRequestId + 1;
 

@@ -8,33 +8,33 @@ const MAPLESTORY_LIE_DETECTOR_OPTIONS = [
   {
     answer: "루팡주황버섯",
     imageSrc:
-      "/games/maplestory-lie-detector/images/lupang-orange-mushroom.png",
+      "/games/maplestory-lie-detector/images/lupang-orange-mushroom.webp",
   },
   {
     answer: "리본돼지옥토퍼스",
-    imageSrc: "/games/maplestory-lie-detector/images/ribbon-pig-octopus.png",
+    imageSrc: "/games/maplestory-lie-detector/images/ribbon-pig-octopus.webp",
   },
   {
     answer: "빨간달팽이슬라임",
-    imageSrc: "/games/maplestory-lie-detector/images/red-snail-slime.png",
+    imageSrc: "/games/maplestory-lie-detector/images/red-snail-slime.webp",
   },
   {
     answer: "뿔버섯페어리루팡",
     imageSrc:
-      "/games/maplestory-lie-detector/images/horn-mushroom-fairy-lupang.png",
+      "/games/maplestory-lie-detector/images/horn-mushroom-fairy-lupang.webp",
   },
   {
     answer: "슬라임스텀프",
-    imageSrc: "/games/maplestory-lie-detector/images/slime-stump.png",
+    imageSrc: "/games/maplestory-lie-detector/images/slime-stump.webp",
   },
   {
     answer: "초록버섯이블아이",
     imageSrc:
-      "/games/maplestory-lie-detector/images/green-mushroom-evil-eye.png",
+      "/games/maplestory-lie-detector/images/green-mushroom-evil-eye.webp",
   },
   {
     answer: "파란달팽이슬라임",
-    imageSrc: "/games/maplestory-lie-detector/images/blue-snail-slime.png",
+    imageSrc: "/games/maplestory-lie-detector/images/blue-snail-slime.webp",
   },
 ] as const;
 

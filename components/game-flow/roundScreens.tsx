@@ -120,6 +120,8 @@ export function InstructionRoundScreen({
                       >
                         <Image
                           src={candidate.thumbnailSrc}
+                          loading="eager"
+                          decoding="sync"
                           alt={isSelected ? formInstruction.alt : ""}
                           fill
                           sizes="96px"
@@ -150,6 +152,8 @@ export function InstructionRoundScreen({
               <div className="relative aspect-[4/3] w-full">
                 <Image
                   src={formInstruction.imageSrc}
+                  loading="eager"
+                  decoding="sync"
                   alt={formInstruction.alt}
                   fill
                   sizes="(min-width: 640px) 360px, 78vw"
@@ -194,7 +198,7 @@ export function MicrogameRoundScreen({
         <>
           <div className="timer-beat-shell absolute left-4 top-4 z-50 size-28 sm:left-6 sm:top-6 sm:size-32">
             <Image
-              src="/games/game-flow/images/timer.png"
+              src="/games/game-flow/images/timer.webp"
               alt=""
               fill
               sizes="(min-width: 640px) 128px, 112px"

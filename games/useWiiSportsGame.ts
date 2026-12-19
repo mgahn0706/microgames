@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
 const WII_SPORTS_BACKGROUNDS = {
-  default: "/games/wii-sports/images/backgroud-default.png",
-  onlyA: "/games/wii-sports/images/backgroud-only-A.png",
-  onlyB: "/games/wii-sports/images/background-only-B.png",
-  both: "/games/wii-sports/images/background-A-and-B.png",
+  default: "/games/wii-sports/images/backgroud-default.webp",
+  onlyA: "/games/wii-sports/images/backgroud-only-A.webp",
+  onlyB: "/games/wii-sports/images/background-only-B.webp",
+  both: "/games/wii-sports/images/background-A-and-B.webp",
 } as const;
 
 type WiiSportsButton = "a" | "b";

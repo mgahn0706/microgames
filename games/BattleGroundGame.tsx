@@ -19,6 +19,6 @@ export function BattleGroundGame({
   });
 
   return (
-    <canvas ref={canvasRef} className="block h-screen w-screen bg-[#0e1b17]" />
+    <canvas ref={canvasRef} className="block h-screen w-screen object-contain bg-[#0e1b17]" />
   );
 }

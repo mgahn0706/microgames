@@ -23,7 +23,7 @@ export function AnimalCrossingNewLeafGame({
           fill
           priority
           sizes="100vw"
-          src="/games/animal-crossing-new-leaf/images/background.png"
+          src="/games/animal-crossing-new-leaf/images/background.webp"
           unoptimized
         />
         <div className="absolute left-[31.2%] top-[23.8%] h-[7.4%] w-[41.6%] overflow-hidden">

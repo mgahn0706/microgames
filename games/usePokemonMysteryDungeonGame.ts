@@ -57,7 +57,7 @@ const KEY_TO_DIRECTION = {
   ArrowUp: "up",
 } satisfies Record<string, Direction>;
 const ASSETS = {
-  background: "/games/pokemon-mystery-dungeon/images/background.png",
+  background: "/games/pokemon-mystery-dungeon/images/background.webp",
   playerDown: "/games/pokemon-mystery-dungeon/images/player-down.png",
   playerLeft: "/games/pokemon-mystery-dungeon/images/player-left.png",
   playerRight: "/games/pokemon-mystery-dungeon/images/player-right.png",

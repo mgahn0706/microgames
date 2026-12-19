@@ -15,7 +15,8 @@ export function CookieRunKingdomGame({
 }: Readonly<{ microgame: Microgame }>) {
   void microgame;
 
-  const { activatedSkill, targetSkill, wrongKey } = useCookieRunKingdomGame();
+  const { activatedSkill, burstRef, targetSkill, wrongKey } =
+    useCookieRunKingdomGame();
 
   return (
     <div className="relative grid h-screen w-screen place-items-center overflow-hidden bg-[#17103a]">
@@ -94,14 +95,15 @@ export function CookieRunKingdomGame({
           })}
         </div>
 
+        <canvas
+          aria-hidden="true"
+          ref={burstRef}
+          width={640}
+          height={420}
+          className={`pointer-events-none absolute -right-[5%] -top-[8%] z-20 w-[78%] origin-[62%_50%] ${activatedSkill ? "cookie-kingdom-burst" : "opacity-0"}`}
+        />
         {activatedSkill ? (
           <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-            <div className="cookie-kingdom-screen-impact absolute inset-0" />
-            <div className="cookie-kingdom-skill-flash absolute inset-0 bg-[radial-gradient(circle_at_72%_28%,rgba(255,252,211,1),rgba(255,205,91,0.78)_12%,rgba(164,69,255,0.56)_31%,rgba(15,5,49,0)_66%)]" />
-            <div className="cookie-kingdom-burst-rays absolute -right-[18%] -top-[34%] aspect-square w-[94%]" />
-            <div className="cookie-kingdom-aura-ring cookie-kingdom-aura-ring-one absolute right-[13%] top-[8%] aspect-square w-[43%] rounded-full border-[clamp(4px,0.6vw,9px)] border-[#fff2a7]/85" />
-            <div className="cookie-kingdom-aura-ring cookie-kingdom-aura-ring-two absolute right-[8%] top-[2%] aspect-square w-[53%] rounded-full border-[clamp(2px,0.35vw,6px)] border-[#d98cff]/75" />
-            <div className="cookie-kingdom-speed-lines absolute -right-[9%] -top-[1%] h-[72%] w-[82%] rotate-[-7deg] opacity-90" />
             <div className="cookie-kingdom-particle cookie-kingdom-particle-one absolute right-[48%] top-[13%]" />
             <div className="cookie-kingdom-particle cookie-kingdom-particle-two absolute right-[10%] top-[15%]" />
             <div className="cookie-kingdom-particle cookie-kingdom-particle-three absolute right-[41%] top-[50%]" />
@@ -116,11 +118,12 @@ export function CookieRunKingdomGame({
               }
             >
               <div className="absolute inset-0 bg-[repeating-linear-gradient(125deg,rgba(255,255,255,0.18)_0_3px,transparent_3px_18px)]" />
-              <div className="cookie-kingdom-panel-burst absolute inset-[-35%]" />
+              <div className="cookie-kingdom-panel-burst absolute inset-0" />
               <Image
                 alt={`${activatedSkill.nameKo} 스킬 발동`}
-                className="cookie-kingdom-skill-portrait object-contain object-center drop-shadow-[-16px_16px_10px_rgba(29,4,54,0.55)]"
+                className="cookie-kingdom-skill-portrait object-contain object-center"
                 fill
+                loading="eager"
                 sizes="62vw"
                 src={activatedSkill.portraitSrc}
                 unoptimized

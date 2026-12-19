@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { Microgame } from "@/data/microgames";
 import { useCookieClickerGame } from "@/games/useCookieClickerGame";
 
-const BACKGROUND_SRC = "/games/cookie-clicker/images/background.png";
+const BACKGROUND_SRC = "/games/cookie-clicker/images/background.webp";
 const COOKIE_SRC = "/games/cookie-clicker/images/cookie.png";
 
 export function CookieClickerGame({

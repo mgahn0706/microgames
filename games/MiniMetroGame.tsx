@@ -9,7 +9,7 @@ import type {
 } from "@/games/useMiniMetroGame";
 import { useMiniMetroGame } from "@/games/useMiniMetroGame";
 
-const BACKGROUND_SRC = "/games/mini-metro/images/background.png";
+const BACKGROUND_SRC = "/games/mini-metro/images/background.webp";
 const LINE_COLOR = "#00A84D";
 const DEFAULT_STATION_STROKE = "#171717";
 

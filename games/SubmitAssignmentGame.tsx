@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { Microgame } from "@/data/microgames";
 import { useSubmitAssignmentGame } from "@/games/useSubmitAssignmentGame";
 
-const BACKGROUND_SRC = "/games/submit-assignment/images/background.png";
+const BACKGROUND_SRC = "/games/submit-assignment/images/background.webp";
 const BACKGROUND_FRAME_STYLE = {
   aspectRatio: "1672 / 941",
   width: "min(100vw, calc(100vh * 1672 / 941))",

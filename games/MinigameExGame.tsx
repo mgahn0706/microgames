@@ -6,8 +6,8 @@ import type { BearNumber } from "@/games/useMinigameExGame";
 import { useMinigameExGame } from "@/games/useMinigameExGame";
 
 const BACKGROUND_SRC = "/games/minigame-ex/images/background.webp";
-const EATING_BEAR_SRC = "/games/minigame-ex/images/eating-bear.png";
-const IDLE_BEAR_SRC = "/games/minigame-ex/images/idle-bear.png";
+const EATING_BEAR_SRC = "/games/minigame-ex/images/eating-bear.webp";
+const IDLE_BEAR_SRC = "/games/minigame-ex/images/idle-bear.webp";
 const BEAR_LAYOUT = [
   { number: 1, x: "37%", y: "64%" },
   { number: 2, x: "50%", y: "64%" },

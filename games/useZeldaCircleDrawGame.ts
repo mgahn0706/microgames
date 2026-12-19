@@ -15,7 +15,7 @@ const MIN_POINT_COUNT = 20;
 const MIN_PASSING_CIRCLE_SCORE = 0.6;
 const ZELDA_ASSETS = {
   background: "/games/zelda/images/background.webp",
-  cursor: "/games/zelda/images/cursor.png",
+  cursor: "/games/zelda/images/cursor.webp",
 } as const;
 
 type Point = Readonly<{

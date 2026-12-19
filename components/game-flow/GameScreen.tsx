@@ -247,7 +247,7 @@ export function GameScreen({
   const recordSuccessWithClearSound = useCallback(() => {
     recordSuccess();
 
-    if (microgame.canvas === "babaIsYou") {
+    if (microgame.canvas === "babaIsYou" || microgame.canvas === "discDog") {
       return;
     }
 

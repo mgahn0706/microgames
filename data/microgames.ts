@@ -67,12 +67,14 @@ export type MicrogameCanvas =
   | "nintendogsPet"
   | "pianoMelody"
   | "pinballSurvival"
+  | "pikachuVolleyball"
   | "pongSurvival"
   | "poppyPlaytimeScanner"
   | "pokerougeShop"
   | "pokemonMysteryDungeon"
   | "pokemonTcgPocket"
   | "pokemonTyping"
+  | "discDog"
   | "rhythmHeavenChorus"
   | "rhythmHeroSpinner"
   | "rhythmStar"
@@ -129,7 +131,7 @@ export const MICROGAMES = [
     canvas: "gogunbuntuCoinRun",
     microscope: {
       imageAlt: "고군분투 달리는 고양이",
-      imageSrc: "/games/gogunbuntu/images/running-player.png",
+      imageSrc: "/games/gogunbuntu/images/running-player.webp",
     },
     control: "space",
     id: "gogunbuntu-coin-run",
@@ -143,7 +145,7 @@ export const MICROGAMES = [
     canvas: "submitAssignment",
     microscope: {
       imageAlt: "과제 제출 화면",
-      imageSrc: "/games/submit-assignment/images/background.png",
+      imageSrc: "/games/submit-assignment/images/background.webp",
     },
     control: "mouseClick",
     id: "submit-assignment",
@@ -157,7 +159,7 @@ export const MICROGAMES = [
     canvas: "animalCrossingNewLeafTyping",
     microscope: {
       imageAlt: "놀러와요 동물의 숲 키보드 화면",
-      imageSrc: "/games/animal-crossing-new-leaf/images/background.png",
+      imageSrc: "/games/animal-crossing-new-leaf/images/background.webp",
     },
     control: "koreanKeyboard",
     id: "animal-crossing-new-leaf-apology-typing",
@@ -171,7 +173,7 @@ export const MICROGAMES = [
     canvas: "nanaimoBulletHell",
     microscope: {
       imageAlt: "나나이모 숲속 탄막 전투",
-      imageSrc: "/games/nana-imo/images/player.png",
+      imageSrc: "/games/nana-imo/images/player.webp",
     },
     control: "arrowAndSpace",
     id: "nanaimo-bullet-hell",
@@ -185,7 +187,7 @@ export const MICROGAMES = [
     canvas: "nintendogsPet",
     microscope: {
       imageAlt: "닌텐독스 강아지 세 마리",
-      imageSrc: "/games/nintendogs/images/background-and-dogs.png",
+      imageSrc: "/games/nintendogs/images/background-and-dogs.webp",
     },
     control: "mouseDrag",
     id: "nintendogs",
@@ -241,7 +243,7 @@ export const MICROGAMES = [
     canvas: "laytonShapeMatch",
     microscope: {
       imageAlt: "레이튼 모양 문제",
-      imageSrc: "/games/layton/images/one-A.png",
+      imageSrc: "/games/layton/images/one-A.webp",
     },
     control: "numberKeys",
     id: "layton-shape-match",
@@ -269,7 +271,7 @@ export const MICROGAMES = [
     canvas: "rhythmHeavenChorus",
     microscope: {
       imageAlt: "노래하는 코러스맨",
-      imageSrc: "/games/rhythm-heaven/images/chorus-man-singing.png",
+      imageSrc: "/games/rhythm-heaven/images/chorus-man-singing.webp",
     },
     control: "mouseHold",
     id: "rhythm-heaven-chorus",
@@ -283,7 +285,7 @@ export const MICROGAMES = [
     canvas: "rhythmStar",
     microscope: {
       imageAlt: "리듬스타 노트 레인",
-      imageSrc: "/games/rhythm-star/images/background.png",
+      imageSrc: "/games/rhythm-star/images/background.webp",
     },
     control: "numberKeys",
     id: "rhythm-star-note-lanes",
@@ -293,11 +295,25 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 10,
+    canvas: "discDog",
+    microscope: {
+      imageAlt: "원반을 기다리는 강아지",
+      imageSrc: "/games/rhythm-heaven-groove/images/pup.png",
+    },
+    control: "space",
+    id: "disc-dog",
+    startPrompt: "7에 잡아라!",
+    title: "리듬천국 미라클스타즈",
+    type: "normal",
+  },
+
+  {
     beatCount: 12,
     canvas: "luigiMansionHide",
     microscope: {
       imageAlt: "루이지 맨션 어두운 홀",
-      imageSrc: "/games/luigi-mansion/images/background.png",
+      imageSrc: "/games/luigi-mansion/images/background.webp",
     },
     control: "mouseClick",
     id: "luigi-mansion-hidden-ghost",
@@ -311,7 +327,7 @@ export const MICROGAMES = [
     canvas: "rummikubAttach",
     microscope: {
       imageAlt: "루미큐브 숫자 타일",
-      imageSrc: "/games/rummikub/images/tile.png",
+      imageSrc: "/games/rummikub/images/tile.webp",
     },
     control: "mouseDrag",
     id: "rummikub-attach-tile",
@@ -339,7 +355,7 @@ export const MICROGAMES = [
     canvas: "brainAgeMath",
     microscope: {
       imageAlt: "닌텐도 DS 두뇌 트레이닝 계산 화면",
-      imageSrc: "/games/brain-age/images/background.png",
+      imageSrc: "/games/brain-age/images/background.webp",
     },
     control: "numberKeys",
     id: "brain-age-ds-math",
@@ -367,7 +383,7 @@ export const MICROGAMES = [
     canvas: "maplestoryLieDetector",
     microscope: {
       imageAlt: "메이플스토리 몬스터",
-      imageSrc: "/games/maplestory-lie-detector/images/slime-stump.png",
+      imageSrc: "/games/maplestory-lie-detector/images/slime-stump.webp",
     },
     control: "koreanKeyboard",
     id: "maplestory-lie-detector",
@@ -381,7 +397,7 @@ export const MICROGAMES = [
     canvas: "maplestoryRune",
     microscope: {
       imageAlt: "메이플스토리 룬",
-      imageSrc: "/games/maple-story-rune/images/rune.png",
+      imageSrc: "/games/maple-story-rune/images/rune.webp",
     },
     control: "arrowKeys",
     id: "maplestory-rune-sequence",
@@ -437,7 +453,7 @@ export const MICROGAMES = [
     canvas: "minigameExBearMeat",
     microscope: {
       imageAlt: "미니게임EX 곰",
-      imageSrc: "/games/minigame-ex/images/idle-bear.png",
+      imageSrc: "/games/minigame-ex/images/idle-bear.webp",
     },
     control: "numberKeys",
     id: "minigame-ex-bear-meat",
@@ -451,7 +467,7 @@ export const MICROGAMES = [
     canvas: "miniMetroLine",
     microscope: {
       imageAlt: "미니 메트로 노선도",
-      imageSrc: "/games/mini-metro/images/background.png",
+      imageSrc: "/games/mini-metro/images/background.webp",
     },
     control: "mouseDrag",
     id: "mini-metro-green-line",
@@ -479,7 +495,7 @@ export const MICROGAMES = [
     canvas: "battleGroundPlaneDrop",
     microscope: {
       imageAlt: "배틀그라운드 비행기와 목표 구간",
-      imageSrc: "/games/battle-ground/images/map.png",
+      imageSrc: "/games/battle-ground/images/map.webp",
     },
     control: "space",
     id: "baatle-ground",
@@ -521,7 +537,7 @@ export const MICROGAMES = [
     canvas: "fireAndIceDance",
     microscope: {
       imageAlt: "불과 얼음의 춤 별빛 배경",
-      imageSrc: "/games/a-dance-of-fire-and-ice/images/background.png",
+      imageSrc: "/games/a-dance-of-fire-and-ice/images/background.webp",
     },
     control: "space",
     id: "a-dance-of-fire-and-ice",
@@ -563,7 +579,7 @@ export const MICROGAMES = [
     canvas: "dancingBehindTeacher",
     microscope: {
       imageAlt: "선생님이 칠판을 보는 교실",
-      imageSrc: "/games/dancing-behind-the-teacher/images/background.png",
+      imageSrc: "/games/dancing-behind-the-teacher/images/background.webp",
     },
     control: "space",
     id: "dancing-behind-the-teacher",
@@ -577,7 +593,7 @@ export const MICROGAMES = [
     canvas: "suikaGame",
     microscope: {
       imageAlt: "수박게임 수박",
-      imageSrc: "/games/suika-game/images/watermelon.png",
+      imageSrc: "/games/suika-game/images/watermelon.webp",
     },
     control: "arrowAndSpace",
     id: "suika-game-watermelon",
@@ -703,7 +719,7 @@ export const MICROGAMES = [
     canvas: "anipangMatchThree",
     microscope: {
       imageAlt: "애니팡 고양이 동물 블록",
-      imageSrc: "/games/anipang/images/cat.png",
+      imageSrc: "/games/anipang/images/cat.webp",
     },
     control: "mouseDrag",
     id: "anipang-match-three",
@@ -941,7 +957,7 @@ export const MICROGAMES = [
     canvas: "poppyPlaytimeScanner",
     microscope: {
       imageAlt: "파피 플레이타임 파란 손 스캐너",
-      imageSrc: "/games/poppy-playtime/images/hand-scanner.png",
+      imageSrc: "/games/poppy-playtime/images/hand-scanner.webp",
     },
     control: "mouseHold",
     id: "poppy-playtime-hand-scan",
@@ -1050,10 +1066,24 @@ export const MICROGAMES = [
 
   {
     beatCount: 8,
+    canvas: "pikachuVolleyball",
+    microscope: {
+      imageAlt: "피카츄 배구",
+      imageSrc: "/games/pikachu-volleyball/images/thumbnail.png",
+    },
+    control: "arrowKeys",
+    id: "pikachu-volleyball",
+    startPrompt: "스파이크를 받아라!",
+    title: "피카츄 배구",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
     canvas: "pinballSurvival",
     microscope: {
       imageAlt: "핀볼 테이블과 플리퍼",
-      imageSrc: "/games/pinball/images/background.png",
+      imageSrc: "/games/pinball/images/background.webp",
     },
     control: "space",
     id: "pinball-survival",
@@ -1081,7 +1111,7 @@ export const MICROGAMES = [
     canvas: "fruitNinja",
     microscope: {
       imageAlt: "후르츠 닌자 수박",
-      imageSrc: "/games/fruit-ninja/images/watermelon.png",
+      imageSrc: "/games/fruit-ninja/images/watermelon.webp",
     },
     control: "mouseDrag",
     id: "fruit-ninja-watermelon-slice",
@@ -1123,7 +1153,7 @@ export const MICROGAMES = [
     canvas: "wiiSportsDualPress",
     microscope: {
       imageAlt: "Wii Sports A와 B 버튼 안내",
-      imageSrc: "/games/wii-sports/images/backgroud-default.png",
+      imageSrc: "/games/wii-sports/images/backgroud-default.webp",
     },
     control: "koreanKeyboard",
     id: "wii-sports-dual-button",
@@ -1179,7 +1209,7 @@ export const MICROGAMES = [
     canvas: "theWorldHardestGame",
     microscope: {
       imageAlt: "세상에서 제일 어려운 게임 레벨",
-      imageSrc: "/games/the-world-hardest-game/images/background.png",
+      imageSrc: "/games/the-world-hardest-game/images/background.webp",
     },
     control: "arrowKeys",
     id: "the-world-hardest-game",
@@ -1193,7 +1223,7 @@ export const MICROGAMES = [
     canvas: "squidGameRedLight",
     microscope: {
       imageAlt: "무궁화 꽃이 피었습니다 인형",
-      imageSrc: "/games/squid-game/images/doll-red-light.png",
+      imageSrc: "/games/squid-game/images/doll-red-light.webp",
     },
     control: "mouseHold",
     id: "squid-game-red-light-green-light",

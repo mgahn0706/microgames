@@ -28,8 +28,8 @@ const SPIKE_GROUPS = [
 ] as const;
 
 const GEOMETRY_DASH_ASSETS = {
-  background: "/games/geometry-dash/images/background.png",
-  obstacle: "/games/geometry-dash/images/obstacle.png",
+  background: "/games/geometry-dash/images/background.webp",
+  obstacle: "/games/geometry-dash/images/obstacle.webp",
   player: "/games/geometry-dash/images/player.png",
 } as const;
 

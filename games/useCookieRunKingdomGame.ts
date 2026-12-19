@@ -1,10 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   MICROGAME_CLEAR_EVENT,
   MICROGAME_FAILURE_EVENT,
 } from "@/hooks/useMicrogameInput";
+import {
+  bgmLibrary,
+  type SoundEffectPlayback,
+  type SoundEffectTrack,
+} from "@/lib/bgmLibrary";
 
 export type CookieRunKingdomSkill = Readonly<{
   id: string;
@@ -12,7 +23,7 @@ export type CookieRunKingdomSkill = Readonly<{
   nameKo: string;
   portraitSrc: string;
   profileSrc: string;
-  voiceSrc?: string;
+  voice: SoundEffectTrack;
 }>;
 
 export const COOKIE_RUN_KINGDOM_SKILLS = [
@@ -20,49 +31,46 @@ export const COOKIE_RUN_KINGDOM_SKILLS = [
     id: "darkchoco",
     key: 1,
     nameKo: "다크초코 쿠키",
-    portraitSrc:
-      "/games/cookie-run-kingdom/images/skill-portrait-darkchoco.webp",
+    portraitSrc: "/games/cookie-run-kingdom/images/cutin-darkchoco.webp",
     profileSrc: "/games/cookie-run-kingdom/images/skill-profile-darkchoco.png",
-    voiceSrc: "/games/cookie-run-kingdom/sounds/skill-voice-darkchoco.wav",
+    voice: "kingdomDarkchoco",
   },
   {
     id: "espresso",
     key: 2,
     nameKo: "에스프레소맛 쿠키",
-    portraitSrc: "/games/cookie-run-kingdom/images/skill-portrait-espresso.webp",
+    portraitSrc: "/games/cookie-run-kingdom/images/cutin-espresso.webp",
     profileSrc: "/games/cookie-run-kingdom/images/skill-profile-espresso.png",
-    voiceSrc: "/games/cookie-run-kingdom/sounds/skill-voice-espresso.wav",
+    voice: "kingdomEspresso",
   },
   {
     id: "licorice",
     key: 3,
     nameKo: "감초맛 쿠키",
-    portraitSrc: "/games/cookie-run-kingdom/images/skill-portrait-licorice.webp",
+    portraitSrc: "/games/cookie-run-kingdom/images/cutin-licorice.webp",
     profileSrc: "/games/cookie-run-kingdom/images/skill-profile-licorice.png",
-    voiceSrc: "/games/cookie-run-kingdom/sounds/skill-voice-licorice.wav",
+    voice: "kingdomLicorice",
   },
   {
     id: "pomegranate",
     key: 4,
     nameKo: "석류맛 쿠키",
-    portraitSrc:
-      "/games/cookie-run-kingdom/images/skill-portrait-pomegranate.webp",
+    portraitSrc: "/games/cookie-run-kingdom/images/cutin-pomegranate.webp",
     profileSrc:
       "/games/cookie-run-kingdom/images/skill-profile-pomegranate.png",
-    voiceSrc: "/games/cookie-run-kingdom/sounds/skill-voice-pomegranate.wav",
+    voice: "kingdomPomegranate",
   },
   {
     id: "vampire",
     key: 5,
     nameKo: "뱀파이어맛 쿠키",
-    portraitSrc: "/games/cookie-run-kingdom/images/skill-portrait-vampire.webp",
+    portraitSrc: "/games/cookie-run-kingdom/images/cutin-vampire.webp",
     profileSrc: "/games/cookie-run-kingdom/images/skill-profile-vampire.png",
-    voiceSrc: "/games/cookie-run-kingdom/sounds/skill-voice-vampire.wav",
+    voice: "kingdomVampire",
   },
 ] satisfies readonly CookieRunKingdomSkill[];
 
 const FAILURE_DELAY_MS = 1950;
-const SKILL_EFFECT_SRC = "/games/cookie-run-kingdom/sounds/skill-effect.wav";
 const WRONG_FEEDBACK_MS = 320;
 
 function dispatchClear() {
@@ -100,32 +108,65 @@ function parseSkillKey(event: KeyboardEvent) {
   return null;
 }
 
-function playAudio(src: string, volume: number) {
-  const audio = new Audio(src);
-
-  audio.volume = volume;
-  audio.play().catch((error: unknown) => {
-    console.error(error);
-  });
-
-  return audio;
+function playSkillAudio(skill: CookieRunKingdomSkill) {
+  return [
+    bgmLibrary.playSoundEffect("kingdomSkill"),
+    bgmLibrary.playSoundEffect(skill.voice),
+  ].map((playback) =>
+    playback.catch((error: unknown) => {
+      console.error(error);
+      return null;
+    }),
+  );
 }
 
-function playSkillAudio(target: CookieRunKingdomSkill) {
-  return [
-    playAudio(SKILL_EFFECT_SRC, 0.58),
-    ...(target.voiceSrc ? [playAudio(target.voiceSrc, 1)] : []),
-  ];
+// Bake the glow, rays and rings once. Only the canvas transform and opacity animate.
+function paintBurst(canvas: HTMLCanvasElement) {
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  c.save();
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.translate(397, 210);
+  const glow = c.createRadialGradient(0, 0, 0, 0, 0, 209);
+  glow.addColorStop(0, "#fffad3");
+  glow.addColorStop(0.55, "#ffb957c0");
+  glow.addColorStop(1, "#a445ff00");
+  c.fillStyle = glow;
+  c.fillRect(-210, -210, 420, 420);
+  for (let i = 0; i < 32; i++) {
+    c.rotate(Math.PI / 16);
+    c.fillStyle = i % 2 ? "#fff4ae" : "#d36bff";
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, 395, -0.037, 0.037);
+    c.fill();
+  }
+  c.globalCompositeOperation = "destination-in";
+  c.scale(1.85, 1);
+  c.fillStyle = glow;
+  c.fillRect(-220, -210, 440, 420);
+  c.restore();
+  for (const radius of [146, 185]) {
+    c.strokeStyle = radius === 146 ? "#fff2a7" : "#d98cff";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(397, 210, radius, 0, 2 * Math.PI);
+    c.stroke();
+  }
 }
 
 export function useCookieRunKingdomGame(): Readonly<{
   activatedSkill: CookieRunKingdomSkill | null;
+  burstRef: RefObject<HTMLCanvasElement | null>;
   targetSkill: CookieRunKingdomSkill;
   wrongKey: CookieRunKingdomSkill["key"] | null;
 }> {
+  const burstRef = useRef<HTMLCanvasElement>(null);
   const failureTimerRef = useRef<number | null>(null);
   const hasResolvedRef = useRef(false);
-  const skillAudioRef = useRef<readonly HTMLAudioElement[]>([]);
+  const skillAudioRef = useRef<readonly Promise<SoundEffectPlayback | null>[]>(
+    [],
+  );
   const wrongFeedbackTimerRef = useRef<number | null>(null);
   const [activatedSkill, setActivatedSkill] =
     useState<CookieRunKingdomSkill | null>(null);
@@ -133,6 +174,30 @@ export function useCookieRunKingdomGame(): Readonly<{
   const [wrongKey, setWrongKey] = useState<CookieRunKingdomSkill["key"] | null>(
     null,
   );
+
+  useEffect(() => {
+    if (burstRef.current) paintBurst(burstRef.current);
+    // Practice rounds can mount without passing through the lobby preload.
+    void bgmLibrary
+      .preloadSoundEffects([
+        "kingdomSkill",
+        ...COOKIE_RUN_KINGDOM_SKILLS.map((skill) => skill.voice),
+      ])
+      .catch(console.error);
+    const portraits = COOKIE_RUN_KINGDOM_SKILLS.map(({ portraitSrc }) => {
+      const portrait = new Image();
+      portrait.src = portraitSrc;
+      return portrait;
+    });
+    for (const portrait of portraits) {
+      void portrait.decode().catch((error: unknown) => {
+        if (portrait.hasAttribute("src")) console.error(error);
+      });
+    }
+    return () => {
+      for (const portrait of portraits) portrait.removeAttribute("src");
+    };
+  }, []);
 
   const activateSkill = useCallback(
     (skillKey: CookieRunKingdomSkill["key"]) => {
@@ -211,9 +276,8 @@ export function useCookieRunKingdomGame(): Readonly<{
         window.clearTimeout(wrongFeedbackTimerRef.current);
       }
 
-      skillAudioRef.current.forEach((audio) => {
-        audio.pause();
-        audio.currentTime = 0;
+      skillAudioRef.current.forEach((playback) => {
+        void playback.then((audio) => audio?.stop());
       });
     },
     [],
@@ -221,6 +285,7 @@ export function useCookieRunKingdomGame(): Readonly<{
 
   return {
     activatedSkill,
+    burstRef,
     targetSkill,
     wrongKey,
   };

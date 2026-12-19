@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { Microgame } from "@/data/microgames";
 import { useSuperMarioGalaxyGame } from "@/games/useSuperMarioGalaxyGame";
 
-const BACKGROUND_SRC = "/games/super-mario-galaxy/images/background.png";
+const BACKGROUND_SRC = "/games/super-mario-galaxy/images/background.webp";
 const CURSOR_SRC = "/games/super-mario-galaxy/images/cursor.png";
 
 export function SuperMarioGalaxyGame({

@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ALL_GAME_PRELOAD_ASSETS } from "@/data/preloadAssets";
+import {
+  ALL_GAME_PRELOAD_ASSETS,
+  FORM_GUIDE_ASSETS,
+} from "@/data/preloadAssets";
 import { useHighestReachedRound } from "@/hooks/useHighestReachedRound";
 import { BGM_LIBRARY_PRELOAD_ASSET_PATHS, bgmLibrary } from "@/lib/bgmLibrary";
 
@@ -66,7 +69,20 @@ function isImageAsset(assetPath: string) {
   return /\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(assetPath);
 }
 
+// Keep the small guide set available between startup and the first timed reveal.
+const decodedGuides = new Map<string, HTMLImageElement>();
+
 function preloadImageAsset(assetPath: string) {
+  if (FORM_GUIDE_ASSETS.has(assetPath)) {
+    if (decodedGuides.has(assetPath)) return Promise.resolve();
+
+    const image = new Image();
+    image.src = assetPath;
+    return image.decode().then(() => {
+      decodedGuides.set(assetPath, image);
+    });
+  }
+
   return new Promise<void>((resolve, reject) => {
     const image = new Image();
 

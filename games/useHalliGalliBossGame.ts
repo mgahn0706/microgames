@@ -15,7 +15,7 @@ const PLAYER_COUNT = 4;
 const FRUITS = ["banana", "lime", "plum", "strawberry"] as const;
 const COUNTS = [1, 2, 3, 4, 5] as const;
 const HALLI_GALLI_ASSETS = {
-  background: "/games/halli-galli/images/background.png",
+  background: "/games/halli-galli/images/background.webp",
   bell: "/games/halli-galli/images/bell.webp",
 } as const;
 const HALLI_GALLI_SOUNDS = {

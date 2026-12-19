@@ -61,8 +61,8 @@ export function SquidGameBossGame({
           sizes="11vw"
           src={
             isRedLight
-              ? "/games/squid-game/images/doll-red-light.png"
-              : "/games/squid-game/images/doll-green-light.png"
+              ? "/games/squid-game/images/doll-red-light.webp"
+              : "/games/squid-game/images/doll-green-light.webp"
           }
           unoptimized
         />
@@ -81,7 +81,7 @@ export function SquidGameBossGame({
           fill
           priority
           sizes="7vw"
-          src="/games/squid-game/images/player-icon.png"
+          src="/games/squid-game/images/player-icon.webp"
           unoptimized
         />
       </div>

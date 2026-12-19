@@ -5,8 +5,8 @@ import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
 const RUMMIKUB_IMAGES = {
-  background: "/games/rummikub/images/background.png",
-  tile: "/games/rummikub/images/tile.png",
+  background: "/games/rummikub/images/background.webp",
+  tile: "/games/rummikub/images/tile.webp",
 } as const;
 
 const CANVAS_HEIGHT = 941;

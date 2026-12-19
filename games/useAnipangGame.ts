@@ -5,13 +5,13 @@ import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
 const ANIPANG_IMAGES = {
-  background: "/games/anipang/images/background.png",
-  cat: "/games/anipang/images/cat.png",
-  dog: "/games/anipang/images/dog.png",
-  monkey: "/games/anipang/images/monkey.png",
-  mouse: "/games/anipang/images/mouse.png",
-  pig: "/games/anipang/images/pig.png",
-  rabbit: "/games/anipang/images/rabbit.png",
+  background: "/games/anipang/images/background.webp",
+  cat: "/games/anipang/images/cat.webp",
+  dog: "/games/anipang/images/dog.webp",
+  monkey: "/games/anipang/images/monkey.webp",
+  mouse: "/games/anipang/images/mouse.webp",
+  pig: "/games/anipang/images/pig.webp",
+  rabbit: "/games/anipang/images/rabbit.webp",
 } as const;
 
 const ANIMALS = ["cat", "dog", "monkey", "mouse", "pig", "rabbit"] as const;

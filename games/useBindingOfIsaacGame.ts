@@ -59,7 +59,7 @@ type GameState = {
 };
 
 const ASSETS = {
-  background: "/games/the-binding-of-isaac/images/background.png",
+  background: "/games/the-binding-of-isaac/images/background.webp",
   fly: "/games/the-binding-of-isaac/images/fly.png",
   playerDown: "/games/the-binding-of-isaac/images/player-down.png",
   playerLeft: "/games/the-binding-of-isaac/images/player-left.png",

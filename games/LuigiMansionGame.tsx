@@ -6,8 +6,8 @@ import type { Microgame } from "@/data/microgames";
 import type { LuigiMansionObjectId } from "@/games/useLuigiMansionGame";
 import { useLuigiMansionGame } from "@/games/useLuigiMansionGame";
 
-const BACKGROUND_SRC = "/games/luigi-mansion/images/background.png";
-const GHOST_SRC = "/games/luigi-mansion/images/ghost.png";
+const BACKGROUND_SRC = "/games/luigi-mansion/images/background.webp";
+const GHOST_SRC = "/games/luigi-mansion/images/ghost.webp";
 const OBJECTS = [
   {
     id: "fruits",
@@ -18,14 +18,14 @@ const OBJECTS = [
   },
   {
     id: "chandelure",
-    imageSrc: "/games/luigi-mansion/images/chandelure.png",
+    imageSrc: "/games/luigi-mansion/images/chandelure.webp",
     width: "12.5%",
     x: 50,
     y: 26,
   },
   {
     id: "pots",
-    imageSrc: "/games/luigi-mansion/images/pots.png",
+    imageSrc: "/games/luigi-mansion/images/pots.webp",
     width: "13.5%",
     x: 92.2,
     y: 67.5,

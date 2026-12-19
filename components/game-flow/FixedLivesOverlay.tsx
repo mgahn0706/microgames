@@ -95,7 +95,7 @@ export function FixedLivesOverlay({
                 style={getStaggeredRhythmStyle(index)}
               >
                 <Image
-                  src="/games/game-flow/images/life-deactive.png"
+                  src="/games/game-flow/images/life-deactive.webp"
                   alt=""
                   fill
                   sizes="(min-width: 1024px) 176px, (min-width: 640px) 144px, 96px"
@@ -108,7 +108,7 @@ export function FixedLivesOverlay({
                   unoptimized
                 />
                 <Image
-                  src="/games/game-flow/images/life-active.png"
+                  src="/games/game-flow/images/life-active.webp"
                   alt={isActive ? `${label} active` : ""}
                   fill
                   sizes="(min-width: 1024px) 176px, (min-width: 640px) 144px, 96px"

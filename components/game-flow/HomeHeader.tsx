@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { bgmLibrary } from "@/lib/bgmLibrary";
 import { BGM_THEME_OPTIONS } from "@/data/bgmThemes";
 import { useBgmThemeSelection } from "@/hooks/useBgmThemeSelection";
 
@@ -15,6 +16,38 @@ const HOME_NAV_ITEMS = [
   { href: "/microscope", label: "도감", view: "microscope" },
   { href: "/ranking", label: "랭킹", view: "ranking" },
 ] as const;
+
+function LobbyMusicSwitch() {
+  const [enabled, setEnabled] = useState(() =>
+    bgmLibrary.isLobbyMusicEnabled(),
+  );
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label="대기실 음악"
+      aria-checked={enabled}
+      className="mb-3 flex w-full items-center justify-between rounded border border-white/10 bg-white/[0.03] px-3 py-2 text-sm font-black hover:bg-white/10"
+      onClick={() => {
+        bgmLibrary.setLobbyMusicEnabled(!enabled);
+        setEnabled(!enabled);
+      }}
+    >
+      대기실 음악
+      <span className="flex items-center gap-2 text-xs">
+        {enabled ? "켜짐" : "꺼짐"}
+        <span
+          className={`flex h-5 w-9 items-center rounded-full p-0.5 ${enabled ? "bg-cyan-200" : "bg-slate-600"}`}
+        >
+          <span
+            className={`size-4 rounded-full transition-transform ${enabled ? "translate-x-4 bg-slate-950" : "bg-white"}`}
+          />
+        </span>
+      </span>
+    </button>
+  );
+}
 
 export function HomeHeader({
   currentView,
@@ -43,7 +76,7 @@ export function HomeHeader({
               aria-hidden="true"
               className="size-7 object-contain drop-shadow-[0_0_10px_rgba(103,232,249,0.5)]"
               height={28}
-              src="/games/game-flow/images/timer.png"
+              src="/games/game-flow/images/timer.webp"
               unoptimized
               width={28}
             />
@@ -100,6 +133,7 @@ export function HomeHeader({
               </button>
               {isSettingsOpen ? (
                 <div className="absolute right-0 top-full mt-2 w-64 rounded-md border border-cyan-100/25 bg-slate-950/95 p-3 text-cyan-50 shadow-[0_0_26px_rgba(103,232,249,0.24)] backdrop-blur-xl">
+                  <LobbyMusicSwitch />
                   <p className="text-xs font-black uppercase tracking-normal text-cyan-100/62">
                     BGM 테마
                   </p>

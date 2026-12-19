@@ -1,0 +1,208 @@
+.stage {
+  height: 100dvh;
+  width: 100vw;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #08051c;
+  user-select: none;
+}
+.cabinet {
+  position: relative;
+  width: min(100vw, 177.68dvh);
+  aspect-ratio: 1672/941;
+  container-type: inline-size;
+  isolation: isolate;
+  font-family: "Arial Black", Arial, sans-serif;
+  font-weight: 1000;
+  background:
+    radial-gradient(ellipse at 50% 75%, #642382, transparent 70%),
+    linear-gradient(#08051c, #1f1249 65%, #08051c);
+}
+.cabinet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #cf96ff38 1px, transparent 1.5px) 0 0 /
+    1.4cqw 1.4cqw;
+  mask-image: linear-gradient(transparent, #000 70%, transparent);
+}
+.cabinet > img {
+  mix-blend-mode: screen;
+}
+.track {
+  position: absolute;
+  inset: 2.6% 23.6% 19.4% 26.9%;
+  display: flex;
+  overflow: hidden;
+  background: linear-gradient(#0a081f, #201341 68%, #392058);
+  border-inline: 1px solid #ab7cfd50;
+}
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    transparent 0 calc(6cqw - 1px),
+    #d2bbff0c calc(6cqw - 1px) 6cqw
+  );
+}
+.lane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-right: 1px solid #baa0fe35;
+}
+.lane:nth-child(odd) {
+  background: #9584f20c;
+}
+.lane::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 16%, var(--tone));
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.lane[data-active="true"]::before {
+  opacity: 0.48;
+  transition: none;
+}
+.line {
+  position: absolute;
+  top: 86.5%;
+  transform: translateY(-50%);
+  width: 100%;
+  height: 0.4cqw;
+  background: #ffffdc;
+  box-shadow:
+    0 0 0.45cqw 0.14cqw #ffbf30,
+    0 0 1.6cqw #ff8135;
+}
+.key,
+.note {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: 5%;
+  width: 90%;
+  border-radius: 0.65cqw;
+  font-size: 2.1cqw;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.key {
+  bottom: 1.1%;
+  height: 9.2%;
+  color: #fff;
+  border: 0.15cqw solid var(--tone);
+  background: linear-gradient(#554878, #211937);
+  box-shadow:
+    inset 0 0.23cqw #ffffff38,
+    0 0.23cqw #0f0724;
+  text-shadow: 0 0.15cqw #100729;
+  z-index: 2;
+}
+.lane[data-active="true"] .key {
+  background: var(--tone);
+  color: #24102e;
+  text-shadow: none;
+  transform: translateY(0.2cqw);
+  box-shadow: 0 0 1cqw var(--tone);
+}
+.note {
+  transform: translateY(-50%);
+  height: 7.5%;
+  color: #251537;
+  background:
+    linear-gradient(#fff9 0%, #fff2 46%, transparent 48%), var(--tone);
+  border: 0.16cqw solid #fff;
+  box-shadow:
+    0 0.28cqw #100a29,
+    inset 0 -0.28cqw #16032b38,
+    0 0 0.9cqw var(--tone);
+}
+.note::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 82%;
+  height: 220%;
+  background: linear-gradient(transparent, var(--tone));
+  opacity: 0.34;
+}
+.spark {
+  position: absolute;
+  top: 86.5%;
+  left: 50%;
+  line-height: 1;
+  font-size: 6cqw;
+  color: #fffbd6;
+  text-shadow: 0 0 0.6cqw var(--tone);
+  animation: pop 0.33s ease-out both;
+  z-index: 3;
+}
+@keyframes pop {
+  from {
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  to {
+    transform: translate(-50%, -85%) scale(1.35);
+    opacity: 0;
+  }
+}
+.display {
+  position: absolute;
+  inset: 86.5% 31.65% 3.9%;
+  border-radius: 1.2cqw;
+  background: #10091e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  font-size: 2.8cqw;
+  color: #fff5b6;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.stars {
+  display: flex;
+  gap: 0.65cqw;
+  color: #503968;
+  font-size: 3.55cqw;
+  line-height: 1;
+}
+.stars [data-status="hit"] {
+  color: #ffdc54;
+  text-shadow: 0 0 0.65cqw #ff9615;
+}
+.stars [data-status="missed"] {
+  color: #cf5478;
+}
+.feedback {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  font-style: italic;
+  font-size: 4.8cqw;
+  color: #ffe266;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.65cqw #42174c;
+  text-shadow: 0 0.46cqw #9a3e78;
+  animation: judge 0.42s ease-out both;
+}
+.feedback[data-miss="true"] {
+  color: #ff829c;
+}
+@keyframes judge {
+  from {
+    transform: translate(-50%, 0) scale(0.7);
+  }
+  25% {
+    transform: translate(-50%, -25%) scale(1.1);
+  }
+  to {
+    transform: translate(-50%, -68%);
+    opacity: 0;
+  }
+}

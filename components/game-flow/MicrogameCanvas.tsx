@@ -53,6 +53,7 @@ import { ModooMarbleGame } from "@/games/ModooMarbleGame";
 import { NanaimoGame } from "@/games/NanaimoGame";
 import { NintendogsGame } from "@/games/NintendogsGame";
 import type { Microgame } from "@/data/microgames";
+import { PikachuVolleyballGame } from "@/games/PikachuVolleyballGame";
 import { PianoMelodyGame } from "@/games/PianoMelodyGame";
 import { PinballGame } from "@/games/PinballGame";
 import { PongGame } from "@/games/PongGame";
@@ -61,6 +62,7 @@ import { PokerougeShopGame } from "@/games/PokerougeShopGame";
 import { PokemonMysteryDungeonGame } from "@/games/PokemonMysteryDungeonGame";
 import { PokemonTcgPocketGame } from "@/games/PokemonTcgPocketGame";
 import { PokemonTypingGame } from "@/games/PokemonTypingGame";
+import { DiscDogGame } from "@/games/DiscDogGame";
 import { RhythmHeavenChorusGame } from "@/games/RhythmHeavenChorusGame";
 import { RhythmHeroGame } from "@/games/RhythmHeroGame";
 import { RhythmStarGame } from "@/games/RhythmStarGame";
@@ -226,6 +228,10 @@ function renderGameCanvas(
     return <PokemonTcgPocketGame microgame={microgame} />;
   }
 
+  if (microgame.canvas === "discDog") {
+    return <DiscDogGame isActive={isActive} beatDurationMs={beatDurationMs} />;
+  }
+
   if (microgame.canvas === "rhythmHeavenChorus") {
     return <RhythmHeavenChorusGame microgame={microgame} />;
   }
@@ -310,8 +316,23 @@ function renderGameCanvas(
     return <PianoMelodyGame microgame={microgame} />;
   }
 
+  if (microgame.canvas === "pikachuVolleyball") {
+    return (
+      <PikachuVolleyballGame
+        beatDurationMs={beatDurationMs}
+        isActive={isActive}
+      />
+    );
+  }
+
   if (microgame.canvas === "pinballSurvival") {
-    return <PinballGame microgame={microgame} />;
+    return (
+      <PinballGame
+        microgame={microgame}
+        beatDurationMs={beatDurationMs}
+        isActive={isActive}
+      />
+    );
   }
 
   if (microgame.canvas === "pongSurvival") {

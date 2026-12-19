@@ -8,7 +8,7 @@ import {
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
 const PINBALL_IMAGES = {
-  background: "/games/pinball/images/background.png",
+  background: "/games/pinball/images/background.webp",
   bumpLeft: "/games/pinball/images/bump-activated-left.png",
   bumpRight: "/games/pinball/images/bump-activated-right.png",
   flipperLeft: "/games/pinball/images/hand-left.png",
@@ -23,15 +23,14 @@ const DEFAULT_BEAT_DURATION_MS = 500;
 const FLIPPER_CLEAR_DELAY_MS = 550;
 const FLIPPER_HEIGHT = 42;
 const FLIPPER_LENGTH = 118;
-const FLIPPER_COLLISION_PADDING = 32;
-const FLIPPER_MIN_COLLISION_LIFT = 0.04;
-const GRAVITY = 610;
+const FLIPPER_RADIUS = 13;
+const MIN_STROKE_MS = 135;
+const GRAVITY = 300;
 const MAX_BALL_SPEED = 920;
 const MAX_DELTA_MS = 44;
 const MAX_PHYSICS_STEP_MS = 7;
 const PLAYFIELD_BOTTOM_Y = 448;
 const PLAYFIELD_TOP_Y = 54;
-const START_DRAIN_GRACE_MS = 900;
 const WALL_LEFT = 66;
 const WALL_RIGHT = 896;
 
@@ -47,20 +46,17 @@ const RIGHT_FLIPPER = {
   pivotY: 374,
   restAngle: 165,
 } as const;
-const ROUND_BUMPERS = [
-  { radius: 22, side: "left", x: 307, y: 322 },
-  { radius: 22, side: "right", x: 657, y: 322 },
-  { radius: 20, side: "center", x: 482, y: 336 },
-  { radius: 17, side: "center", x: 482, y: 382 },
+const BUMPERS = [
+  { side: "left", start: { x: 278, y: 48 }, end: { x: 330, y: 204 } },
+  { side: "right", start: { x: 687, y: 48 }, end: { x: 637, y: 204 } },
 ] as const;
 const RAIL_SEGMENTS = [
-  { end: { x: 331, y: 377 }, start: { x: 151, y: 252 } },
-  { end: { x: 631, y: 377 }, start: { x: 811, y: 252 } },
-  { end: { x: 416, y: 418 }, start: { x: 269, y: 369 } },
-  { end: { x: 546, y: 418 }, start: { x: 693, y: 369 } },
+  { end: { x: 345, y: 294 }, start: { x: 151, y: 149 } },
+  { end: { x: 617, y: 294 }, start: { x: 760, y: 187 } },
+  { end: { x: 333, y: 374 }, start: { x: 131, y: 226 } },
+  { end: { x: 629, y: 374 }, start: { x: 775, y: 279 } },
 ] as const;
 
-type BumperSide = (typeof ROUND_BUMPERS)[number]["side"];
 type Point = Readonly<{
   x: number;
   y: number;
@@ -81,6 +77,7 @@ type GameState = {
   elapsedMs: number;
   flipperLift: number;
   flipperPressed: boolean;
+  strokeUntilMs: number;
   hasCleared: boolean;
   hasFailed: boolean;
   lastTimestamp: number | null;
@@ -108,13 +105,14 @@ function createImage(src: string) {
 
 function createInitialState() {
   return {
-    ballVX: 0,
-    ballVY: 90,
-    ballX: 430,
+    ballVX: -45,
+    ballVY: 0,
+    ballX: 465,
     ballY: 72,
     elapsedMs: 0,
     flipperLift: 0,
     flipperPressed: false,
+    strokeUntilMs: 0,
     hasCleared: false,
     hasFailed: false,
     lastTimestamp: null,
@@ -130,18 +128,6 @@ function clamp(value: number, min: number, max: number) {
 
 function degreesToRadians(degrees: number) {
   return (degrees * Math.PI) / 180;
-}
-
-function getBeatDurationMs(canvas: HTMLCanvasElement) {
-  const rawDuration = window
-    .getComputedStyle(canvas)
-    .getPropertyValue("--game-rhythm-duration")
-    .trim();
-  const parsedDuration = Number.parseFloat(rawDuration);
-
-  return Number.isFinite(parsedDuration) && parsedDuration > 0
-    ? parsedDuration
-    : DEFAULT_BEAT_DURATION_MS;
 }
 
 function playSoundEffect(
@@ -196,74 +182,43 @@ function getClosestPointOnSegment(point: Point, segment: LineSegment) {
   };
 }
 
-function handleFlipperCollision(state: GameState, segment: Segment) {
-  if (
-    state.hasCleared ||
-    state.pendingClearAtMs !== null ||
-    state.flipperLift < FLIPPER_MIN_COLLISION_LIFT
-  ) {
-    return;
-  }
-
-  const closestPoint = getClosestPointOnSegment(
+function handleFlipperCollision(
+  state: GameState,
+  segment: Segment,
+  active: boolean,
+) {
+  const point = getClosestPointOnSegment(
     { x: state.ballX, y: state.ballY },
     segment,
   );
-  const distance = Math.hypot(
-    state.ballX - closestPoint.x,
-    state.ballY - closestPoint.y,
-  );
-
-  if (
-    distance > BALL_RADIUS + FLIPPER_COLLISION_PADDING ||
-    state.ballVY < -120
-  ) {
-    return;
-  }
-
-  const liftBoost = 0.9 + state.flipperLift * 0.95;
-  const edgeBoost = closestPoint.t;
-  const lateralSpeed = 245 + edgeBoost * 260 + state.flipperLift * 135;
-
-  state.ballY = closestPoint.y - BALL_RADIUS - 8;
-  state.ballVX = segment.side === "left" ? lateralSpeed : -lateralSpeed;
-  state.ballVY = -500 - 300 * liftBoost;
-  state.pendingClearAtMs = state.elapsedMs + FLIPPER_CLEAR_DELAY_MS;
-  playSoundEffect("pinballBounce");
-}
-
-function handleCircleCollision(
-  state: GameState,
-  circle: Readonly<{ radius: number; side: BumperSide; x: number; y: number }>,
-) {
-  const dx = state.ballX - circle.x;
-  const dy = state.ballY - circle.y;
+  const dx = state.ballX - point.x;
+  const dy = state.ballY - point.y;
   const distance = Math.hypot(dx, dy);
-  const collisionDistance = circle.radius + BALL_RADIUS;
+  const radius = BALL_RADIUS + FLIPPER_RADIUS;
+  if (distance > radius || distance === 0 || dy > 0) return;
 
-  if (distance <= 0 || distance > collisionDistance) {
-    return;
+  const nx = dx / distance;
+  const ny = dy / distance;
+  state.ballX = point.x + nx * radius;
+  state.ballY = point.y + ny * radius;
+  const into = state.ballVX * nx + state.ballVY * ny;
+  if (active && state.pendingClearAtMs === null && state.ballVY >= -120) {
+    const direction = segment.side === "left" ? 1 : -1;
+    state.ballVX = direction * (105 + point.t * 90);
+    state.ballVY = -620 - 100 * point.t;
+    state.pendingClearAtMs = state.elapsedMs + FLIPPER_CLEAR_DELAY_MS;
+    playSoundEffect("pinballBounce");
+  } else if (into < 0) {
+    // A resting paddle takes the normal impact and lets the ball roll toward its tip.
+    state.ballVX -= into * nx;
+    state.ballVY -= into * ny;
   }
-
-  const normalX = dx / distance;
-  const normalY = dy / distance;
-  const speed = clamp(Math.hypot(state.ballVX, state.ballVY) + 130, 430, 780);
-
-  state.ballX = circle.x + normalX * collisionDistance;
-  state.ballY = circle.y + normalY * collisionDistance;
-  state.ballVX = normalX * speed;
-  state.ballVY = normalY * speed - 120;
-
-  if (circle.side === "left") {
-    state.leftBumperFlashUntil = state.elapsedMs + BUMPER_FLASH_MS;
-  } else if (circle.side === "right") {
-    state.rightBumperFlashUntil = state.elapsedMs + BUMPER_FLASH_MS;
-  }
-
-  playSoundEffect("pinballBounce");
 }
 
-function handleRailCollision(state: GameState, segment: LineSegment) {
+function handleRailCollision(
+  state: GameState,
+  segment: LineSegment & { side?: "left" | "right" },
+) {
   const closestPoint = getClosestPointOnSegment(
     { x: state.ballX, y: state.ballY },
     segment,
@@ -287,8 +242,13 @@ function handleRailCollision(state: GameState, segment: LineSegment) {
 
   state.ballX = closestPoint.x + normalX * collisionDistance;
   state.ballY = closestPoint.y + normalY * collisionDistance;
-  state.ballVX = (state.ballVX - 2.04 * velocityIntoRail * normalX) * 1.04;
-  state.ballVY = (state.ballVY - 2.04 * velocityIntoRail * normalY) * 1.04;
+  const restitution = segment.side ? 1.06 : 0.72;
+  state.ballVX -= (1 + restitution) * velocityIntoRail * normalX;
+  state.ballVY -= (1 + restitution) * velocityIntoRail * normalY;
+  if (segment.side === "left")
+    state.leftBumperFlashUntil = state.elapsedMs + BUMPER_FLASH_MS;
+  if (segment.side === "right")
+    state.rightBumperFlashUntil = state.elapsedMs + BUMPER_FLASH_MS;
   playSoundEffect("pinballBounce");
 }
 
@@ -317,14 +277,7 @@ function checkDrainFailure(state: GameState) {
     return;
   }
 
-  if (state.elapsedMs < START_DRAIN_GRACE_MS) {
-    return;
-  }
-
-  if (
-    state.ballY + BALL_RADIUS >= PLAYFIELD_BOTTOM_Y ||
-    state.ballY - BALL_RADIUS > CANVAS_HEIGHT
-  ) {
+  if (state.ballY - BALL_RADIUS >= PLAYFIELD_BOTTOM_Y) {
     state.hasFailed = true;
     playSoundEffect("pinballGameOver");
     dispatchFailure();
@@ -345,10 +298,11 @@ function checkPendingClear(state: GameState) {
 
 function stepPhysics(state: GameState, deltaMs: number, speedScale: number) {
   const deltaSeconds = (deltaMs / 1000) * speedScale;
-  const targetLift = state.flipperPressed ? 1 : 0;
-  const liftStep = deltaSeconds * (state.flipperPressed ? 12 : 8);
+  const active = state.flipperPressed || state.elapsedMs < state.strokeUntilMs;
+  const targetLift = active ? 1 : 0;
+  const liftStep = deltaSeconds * (active ? 12 : 8);
 
-  state.elapsedMs += deltaMs;
+  state.elapsedMs += deltaMs * speedScale;
   state.flipperLift =
     state.flipperLift < targetLift
       ? Math.min(state.flipperLift + liftStep, targetLift)
@@ -357,14 +311,22 @@ function stepPhysics(state: GameState, deltaMs: number, speedScale: number) {
   state.ballX += state.ballVX * deltaSeconds;
   state.ballY += state.ballVY * deltaSeconds;
 
-  ROUND_BUMPERS.forEach((bumper) => {
-    handleCircleCollision(state, bumper);
+  BUMPERS.forEach((bumper) => {
+    handleRailCollision(state, bumper);
   });
   RAIL_SEGMENTS.forEach((rail) => {
     handleRailCollision(state, rail);
   });
-  handleFlipperCollision(state, getFlipperSegment("left", state.flipperLift));
-  handleFlipperCollision(state, getFlipperSegment("right", state.flipperLift));
+  handleFlipperCollision(
+    state,
+    getFlipperSegment("left", state.flipperLift),
+    active,
+  );
+  handleFlipperCollision(
+    state,
+    getFlipperSegment("right", state.flipperLift),
+    active,
+  );
   bounceOffWalls(state);
   checkPendingClear(state);
 
@@ -436,18 +398,17 @@ function drawFlipper(
   context.rotate(angle);
 
   if (image.complete && image.naturalWidth > 0) {
+    // The source art already slopes down from the hinge to the tip.
+    if (segment.side === "right") context.scale(1, -1);
+    context.rotate(-Math.atan2(FLIPPER_HEIGHT * 0.21, FLIPPER_LENGTH));
+    context.translate(-16, -FLIPPER_HEIGHT / 2);
+    const spriteWidth = FLIPPER_LENGTH + 27;
     if (segment.side === "right") {
-      context.translate(FLIPPER_LENGTH, 0);
+      context.translate(spriteWidth, 0);
       context.scale(-1, 1);
     }
 
-    context.drawImage(
-      image,
-      0,
-      -FLIPPER_HEIGHT / 2,
-      FLIPPER_LENGTH,
-      FLIPPER_HEIGHT,
-    );
+    context.drawImage(image, 0, 0, spriteWidth, FLIPPER_HEIGHT);
   } else {
     context.fillStyle = "#d7d5ce";
     context.fillRect(0, -FLIPPER_HEIGHT / 2, FLIPPER_LENGTH, FLIPPER_HEIGHT);
@@ -541,7 +502,11 @@ function drawScene(
   context.restore();
 }
 
-export function usePinballGameCanvas(gameBeatCount: number) {
+export function usePinballGameCanvas(
+  gameBeatCount: number,
+  beatDurationMs: number,
+  isActive: boolean,
+) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<GameState>(createInitialState());
 
@@ -559,7 +524,6 @@ export function usePinballGameCanvas(gameBeatCount: number) {
     }
 
     let animationFrame = 0;
-    let beatDurationMs = getBeatDurationMs(canvas);
     let canvasHeight = CANVAS_HEIGHT;
     let canvasWidth = CANVAS_WIDTH;
     const pixelRatio = window.devicePixelRatio || 1;
@@ -578,7 +542,6 @@ export function usePinballGameCanvas(gameBeatCount: number) {
       canvasHeight = Math.max(bounds.height, CANVAS_HEIGHT);
       canvas.width = Math.floor(canvasWidth * pixelRatio);
       canvas.height = Math.floor(canvasHeight * pixelRatio);
-      beatDurationMs = getBeatDurationMs(canvas);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     };
 
@@ -595,6 +558,8 @@ export function usePinballGameCanvas(gameBeatCount: number) {
       }
 
       stateRef.current.flipperPressed = true;
+      stateRef.current.strokeUntilMs =
+        stateRef.current.elapsedMs + MIN_STROKE_MS;
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
@@ -609,7 +574,7 @@ export function usePinballGameCanvas(gameBeatCount: number) {
 
     const render = (timestamp: number) => {
       const state = stateRef.current;
-      const phaseDurationMs = gameBeatCount * beatDurationMs;
+      const phaseDurationMs = gameBeatCount * DEFAULT_BEAT_DURATION_MS;
       const deltaMs =
         state.lastTimestamp === null
           ? 0
@@ -617,10 +582,14 @@ export function usePinballGameCanvas(gameBeatCount: number) {
 
       state.lastTimestamp = timestamp;
 
-      if (!state.hasCleared && !state.hasFailed) {
+      if (isActive && !state.hasCleared && !state.hasFailed) {
         stepState(state, deltaMs, beatDurationMs);
 
-        if (!state.hasFailed && state.elapsedMs >= phaseDurationMs) {
+        if (
+          !state.hasFailed &&
+          !state.hasCleared &&
+          state.elapsedMs >= phaseDurationMs
+        ) {
           state.hasCleared = true;
           dispatchClear();
         }
@@ -638,10 +607,11 @@ export function usePinballGameCanvas(gameBeatCount: number) {
     };
 
     stateRef.current = createInitialState();
-    playSoundEffect("pinballStart");
+    if (isActive) playSoundEffect("pinballStart");
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
-    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    if (isActive)
+      window.addEventListener("keydown", handleKeyDown, { capture: true });
     window.addEventListener("keyup", handleKeyUp, { capture: true });
     animationFrame = window.requestAnimationFrame(render);
 
@@ -651,7 +621,7 @@ export function usePinballGameCanvas(gameBeatCount: number) {
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
       window.removeEventListener("keyup", handleKeyUp, { capture: true });
     };
-  }, [gameBeatCount]);
+  }, [gameBeatCount, beatDurationMs, isActive]);
 
   return canvasRef;
 }

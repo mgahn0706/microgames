@@ -5,9 +5,9 @@ import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
 const BUBBLE_ASSETS = {
-  blue: "/games/bubble-shooter/images/blue.png",
-  green: "/games/bubble-shooter/images/green.png",
-  purple: "/games/bubble-shooter/images/purple.png",
+  blue: "/games/bubble-shooter/images/blue.webp",
+  green: "/games/bubble-shooter/images/green.webp",
+  purple: "/games/bubble-shooter/images/purple.webp",
   red: "/games/bubble-shooter/images/red.png",
   yellow: "/games/bubble-shooter/images/yellow.png",
 } as const;
@@ -71,9 +71,10 @@ function getRandomBubbleColor() {
 }
 
 function createInitialBubbles(width: number) {
-  const centerX = width / 2;
   const startY = 64;
-  const gapX = BUBBLE_RADIUS * 1.86;
+  const span = width - 2 * (PLAYFIELD_HORIZONTAL_INSET + BUBBLE_RADIUS);
+  const intervals = Math.max(1, Math.round(span / (BUBBLE_RADIUS * 1.86)));
+  const gapX = span / intervals;
   const gapY = BUBBLE_RADIUS * 1.64;
   const rows: readonly (readonly BubbleColor[])[] = [
     ["blue", "green", "red", "red", "red", "yellow", "purple"],
@@ -81,24 +82,23 @@ function createInitialBubbles(width: number) {
     ["green", "yellow", "purple", "blue", "green", "purple", "blue"],
     ["yellow", "purple", "blue", "green", "yellow", "red"],
   ];
-  let nextBubbleId = 1;
-
   return rows.flatMap((row, rowIndex) => {
-    const rowWidth = (row.length - 1) * gapX;
-    const rowOffset = rowIndex % 2 === 0 ? 0 : gapX * 0.42;
+    const stagger = rowIndex % 2;
+    const columns = intervals + 1 - stagger;
+    const firstX =
+      PLAYFIELD_HORIZONTAL_INSET + BUBBLE_RADIUS + (stagger * gapX) / 2;
 
-    return row.map((color, columnIndex) => {
-      const bubble = {
-        color,
-        id: nextBubbleId,
-        poppingUntilMs: 0,
-        x: centerX - rowWidth / 2 + columnIndex * gapX + rowOffset,
-        y: startY + rowIndex * gapY,
-      } satisfies Bubble;
-
-      nextBubbleId += 1;
-      return bubble;
-    });
+    return Array.from(
+      { length: columns },
+      (_, column) =>
+        ({
+          color: row[column % row.length],
+          id: rowIndex * (intervals + 1) + column + 1,
+          poppingUntilMs: 0,
+          x: firstX + column * gapX,
+          y: startY + rowIndex * gapY,
+        }) satisfies Bubble,
+    );
   });
 }
 
@@ -300,6 +300,14 @@ function attachShot(state: GameState, shot: Shot) {
 }
 
 function updateShot(state: GameState, deltaSeconds: number) {
+  // Keep collision checks close together at higher tempos.
+  const steps = Math.ceil((BUBBLE_SPEED * deltaSeconds) / BUBBLE_RADIUS);
+  for (let step = 0; step < steps && state.shot; step += 1) {
+    advanceShot(state, deltaSeconds / steps);
+  }
+}
+
+function advanceShot(state: GameState, deltaSeconds: number) {
   if (!state.shot || state.hasCleared) {
     return;
   }
@@ -619,15 +627,16 @@ export function useBubbleShooterBossGameCanvas(gameBeatCount: number) {
 
       state.lastTimestamp = timestamp;
       state.elapsedMs += deltaSeconds * 1000;
+      const rhythmDeltaSeconds =
+        deltaSeconds * (DEFAULT_BEAT_DURATION_MS / beatDurationMs);
       if (!state.shot) {
-        state.aimElapsedSeconds +=
-          deltaSeconds * (DEFAULT_BEAT_DURATION_MS / beatDurationMs);
+        state.aimElapsedSeconds += rhythmDeltaSeconds;
       }
       state.bubbles = state.bubbles.filter(
         (bubble) =>
           bubble.poppingUntilMs <= 0 || bubble.poppingUntilMs > state.elapsedMs,
       );
-      updateShot(state, deltaSeconds);
+      updateShot(state, rhythmDeltaSeconds);
       drawScene(context, imagesRef.current, state, canvasWidth, canvasHeight);
 
       animationFrame = window.requestAnimationFrame(render);

@@ -5,10 +5,10 @@ import type { Microgame } from "@/data/microgames";
 import { useNanaimoGame } from "@/games/useNanaimoGame";
 
 const ASSET_BASE = "/games/nana-imo";
-const BACKGROUND_SRC = `${ASSET_BASE}/images/background.png`;
+const BACKGROUND_SRC = `${ASSET_BASE}/images/background.webp`;
 const BOSS_BULLET_SRC = `${ASSET_BASE}/images/boss-bullet.png`;
-const BOSS_SRC = `${ASSET_BASE}/images/boss.png`;
-const PLAYER_SRC = `${ASSET_BASE}/images/player.png`;
+const BOSS_SRC = `${ASSET_BASE}/images/boss.webp`;
+const PLAYER_SRC = `${ASSET_BASE}/images/player.webp`;
 
 export function NanaimoGame({
   beatDurationMs,

@@ -50,7 +50,7 @@ const CARD_POOL = [
   {
     color: "#86efac",
     id: "grass",
-    imageSrc: "/games/pokemon-tcg-pocket/images/grass-card.png",
+    imageSrc: "/games/pokemon-tcg-pocket/images/grass-card.webp",
     label: "풀",
   },
   {

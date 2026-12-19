@@ -13,32 +13,32 @@ const BIN_BOUNDS = {
 } as const;
 const FRUIT_LEVELS = [
   {
-    imageSrc: "/games/suika-game/images/apple.png",
+    imageSrc: "/games/suika-game/images/apple.webp",
     name: "apple",
     radius: 34,
   },
   {
-    imageSrc: "/games/suika-game/images/pear.png",
+    imageSrc: "/games/suika-game/images/pear.webp",
     name: "pear",
     radius: 43,
   },
   {
-    imageSrc: "/games/suika-game/images/peach.png",
+    imageSrc: "/games/suika-game/images/peach.webp",
     name: "peach",
     radius: 54,
   },
   {
-    imageSrc: "/games/suika-game/images/pineapple.png",
+    imageSrc: "/games/suika-game/images/pineapple.webp",
     name: "pineapple",
     radius: 69,
   },
   {
-    imageSrc: "/games/suika-game/images/melon.png",
+    imageSrc: "/games/suika-game/images/melon.webp",
     name: "melon",
     radius: 88,
   },
   {
-    imageSrc: "/games/suika-game/images/watermelon.png",
+    imageSrc: "/games/suika-game/images/watermelon.webp",
     name: "watermelon",
     radius: 116,
   },

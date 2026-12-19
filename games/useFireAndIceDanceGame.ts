@@ -7,7 +7,7 @@ import {
 } from "@/hooks/useMicrogameInput";
 
 const BACKGROUND_IMAGE_SRC =
-  "/games/a-dance-of-fire-and-ice/images/background.png";
+  "/games/a-dance-of-fire-and-ice/images/background.webp";
 const COUNTDOWN_BEATS = 2;
 const DEFAULT_BEAT_DURATION_MS = 500;
 const REQUIRED_STEPS = 1;

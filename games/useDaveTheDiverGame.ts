@@ -8,9 +8,9 @@ import {
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
 const DAVE_THE_DIVER_IMAGES = {
-  background: "/games/dave-the-diver/images/background.png",
+  background: "/games/dave-the-diver/images/background.webp",
   clownfish: "/games/dave-the-diver/images/clownfish.png",
-  diver: "/games/dave-the-diver/images/diver.png",
+  diver: "/games/dave-the-diver/images/diver.webp",
 } as const;
 
 const AIM_ORIGIN = { x: 455, y: 548 } as const;
@@ -259,9 +259,30 @@ function drawBackground(
   context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 }
 
-function drawDiver(context: CanvasRenderingContext2D, diver: HTMLImageElement) {
+function drawDiver(
+  context: CanvasRenderingContext2D,
+  diver: HTMLImageElement,
+  state: GameState,
+) {
   if (diver.complete && diver.naturalWidth > 0) {
-    context.drawImage(diver, DIVER.x, DIVER.y, DIVER.width, DIVER.height);
+    const angle =
+      state.shotAtMs !== null
+        ? state.shotAngle
+        : state.isHolding
+          ? getAimAngle(state)
+          : TARGET_ANGLE_RADIANS;
+    context.save();
+    context.translate(AIM_ORIGIN.x, AIM_ORIGIN.y);
+    context.rotate(angle - 0.12);
+    context.imageSmoothingEnabled = false;
+    context.drawImage(
+      diver,
+      DIVER.x - AIM_ORIGIN.x,
+      DIVER.y - AIM_ORIGIN.y,
+      DIVER.width,
+      DIVER.height,
+    );
+    context.restore();
     return;
   }
 
@@ -286,13 +307,18 @@ function drawClownfish(
   }
 
   if (clownfish.complete && clownfish.naturalWidth > 0) {
+    context.save();
+    context.imageSmoothingEnabled = false;
+    context.translate(CLOWNFISH.x + CLOWNFISH.width, 0);
+    context.scale(-1, 1);
     context.drawImage(
       clownfish,
-      CLOWNFISH.x,
+      0,
       CLOWNFISH.y,
       CLOWNFISH.width,
       CLOWNFISH.height,
     );
+    context.restore();
   } else {
     context.fillStyle = "#f97316";
     context.beginPath();
@@ -315,24 +341,33 @@ function drawClownfish(
 
 function drawAimLine(context: CanvasRenderingContext2D, state: GameState) {
   const angle = getAimAngle(state);
-  const end = getShotEnd(angle, 0.72);
-  const chargeRatio = getChargeRatio(state);
-
+  const end = getShotEnd(angle, 0.845);
+  const ready = getChargeRatio(state) >= MIN_HIT_CHARGE_RATIO;
+  const color =
+    ready && isShotHit(angle) ? "#83ffab" : ready ? "#ffda57" : "#fff";
   context.save();
   context.lineCap = "round";
-  context.lineWidth = 7;
-  context.strokeStyle = `rgba(5, 10, 16, ${0.38 + chargeRatio * 0.46})`;
-  context.setLineDash([18, 18]);
+  context.setLineDash([14, 16]);
   context.beginPath();
   context.moveTo(AIM_ORIGIN.x, AIM_ORIGIN.y);
-  context.lineTo(end.x, end.y);
+  context.lineTo(end.x - Math.cos(angle) * 57, end.y - Math.sin(angle) * 57);
+  context.lineWidth = 8;
+  context.strokeStyle = "#022448aa";
+  context.stroke();
+  context.lineWidth = 4;
+  context.strokeStyle = color;
   context.stroke();
   context.setLineDash([]);
-  context.strokeStyle = "rgba(5, 10, 16, 0.86)";
-  context.lineWidth = 4;
-  context.beginPath();
-  context.arc(AIM_ORIGIN.x, AIM_ORIGIN.y, 34 + chargeRatio * 22, 0, Math.PI * 2);
-  context.stroke();
+  context.translate(end.x, end.y);
+  context.lineWidth = 6;
+  for (let i = 0; i < 4; i++) {
+    context.rotate(Math.PI / 2);
+    context.beginPath();
+    context.moveTo(23, 45);
+    context.lineTo(57, 45);
+    context.lineTo(57, 22);
+    context.stroke();
+  }
   context.restore();
 }
 
@@ -365,9 +400,17 @@ function drawGigShot(context: CanvasRenderingContext2D, state: GameState) {
   context.moveTo(AIM_ORIGIN.x, AIM_ORIGIN.y);
   context.lineTo(end.x, end.y);
   context.stroke();
-  context.fillStyle = context.strokeStyle;
+  context.translate(end.x, end.y);
+  context.rotate(state.shotAngle);
+  context.fillStyle = "#e5faff";
+  context.lineWidth = 4;
   context.beginPath();
-  context.arc(end.x, end.y, 11, 0, Math.PI * 2);
+  context.moveTo(0, 0);
+  context.lineTo(-35, -14);
+  context.lineTo(-26, 0);
+  context.lineTo(-35, 14);
+  context.closePath();
+  context.stroke();
   context.fill();
   context.restore();
 }
@@ -383,14 +426,20 @@ function drawChargeGauge(context: CanvasRenderingContext2D, state: GameState) {
   context.roundRect(548, 792, 576, 34, 17);
   context.fill();
   context.stroke();
-  context.fillStyle = "rgba(255, 214, 74, 0.92)";
+  context.fillStyle =
+    chargeRatio >= MIN_HIT_CHARGE_RATIO ? "#ffda57" : "#61ddff";
   context.beginPath();
   context.roundRect(548, 792, 576 * chargeRatio, 34, 17);
   context.fill();
+  context.fillStyle = "#fff";
+  context.fillRect(548 + 576 * MIN_HIT_CHARGE_RATIO - 3, 786, 6, 46);
   context.restore();
 }
 
-function drawRoundTimer(context: CanvasRenderingContext2D, remainingRatio: number) {
+function drawRoundTimer(
+  context: CanvasRenderingContext2D,
+  remainingRatio: number,
+) {
   context.save();
   context.fillStyle = "rgba(226, 244, 255, 0.32)";
   context.fillRect(548, 842, 576, 8);
@@ -417,6 +466,18 @@ function drawScene(
   context.scale(layout.scale, layout.scale);
 
   drawBackground(context, images.background);
+  context.save();
+  context.strokeStyle = "#ddffff91";
+  context.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const rise = (state.elapsedMs * 0.09 + i * 43) % 460;
+    const x = 322 + Math.sin(i * 7 + rise * 0.028) * 26;
+    context.globalAlpha = 1 - rise / 460;
+    context.beginPath();
+    context.arc(x, 464 - rise, 3 + (i % 5), 0, Math.PI * 2);
+    context.stroke();
+  }
+  context.restore();
   drawClownfish(context, images.clownfish, state);
 
   if (state.isHolding) {
@@ -424,7 +485,7 @@ function drawScene(
   }
 
   drawGigShot(context, state);
-  drawDiver(context, images.diver);
+  drawDiver(context, images.diver, state);
   drawChargeGauge(context, state);
   drawRoundTimer(context, remainingRatio);
 

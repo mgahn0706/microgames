@@ -12,8 +12,8 @@ const CANVAS_HEIGHT = 540;
 const DEFAULT_BEAT_DURATION_MS = 500;
 const FAILURE_ANIMATION_MS = 520;
 const MAX_DELTA_MS = 34;
-const MAP_IMAGE_SRC = "/games/battle-ground/images/map.png";
-const PLANE_IMAGE_SRC = "/games/battle-ground/images/plane.png";
+const MAP_IMAGE_SRC = "/games/battle-ground/images/map.webp";
+const PLANE_IMAGE_SRC = "/games/battle-ground/images/plane.webp";
 const PATH_START = { x: 118, y: 376 } as const;
 const PATH_END = { x: 846, y: 158 } as const;
 const TARGET_START_PROGRESS = 0.58;
@@ -36,11 +36,10 @@ type Point = Readonly<{
 
 type GameState = {
   elapsedMs: number;
-  failureStartedAtMs: number | null;
+  resultElapsedMs: number;
   hasCleared: boolean;
   hasFailed: boolean;
   lastTimestamp: number | null;
-  missFlashUntilMs: number;
 };
 type GameImages = {
   map: HTMLImageElement | null;
@@ -57,11 +56,10 @@ type StoppableSound = Readonly<{
 function createInitialState(): GameState {
   return {
     elapsedMs: 0,
-    failureStartedAtMs: null,
+    resultElapsedMs: 0,
     hasCleared: false,
     hasFailed: false,
     lastTimestamp: null,
-    missFlashUntilMs: 0,
   };
 }
 
@@ -257,66 +255,54 @@ function drawTerrain(
   }
 }
 
-function drawSegmentedFlightPath(context: CanvasRenderingContext2D) {
-  const segments = 26;
-  const gapProgress = 0.006;
-
-  context.lineCap = "round";
-  context.lineWidth = 8;
-
-  for (let index = 0; index < segments; index += 1) {
-    const startProgress = index / segments + gapProgress;
-    const endProgress = (index + 0.62) / segments;
-    const start = getPointAtProgress(startProgress);
-    const end = getPointAtProgress(endProgress);
-
-    context.strokeStyle = index % 2 === 0 ? "#ef4444" : "#f8fafc";
-    context.beginPath();
-    context.moveTo(start.x, start.y);
-    context.lineTo(end.x, end.y);
-    context.stroke();
-  }
-
-  context.lineWidth = 2;
-  context.strokeStyle = "rgba(15, 23, 42, 0.28)";
-  context.beginPath();
-  context.moveTo(PATH_START.x, PATH_START.y);
-  context.lineTo(PATH_END.x, PATH_END.y);
-  context.stroke();
-}
-
-function drawTargetZone(
-  context: CanvasRenderingContext2D,
+function drawFlightPath(
+  c: CanvasRenderingContext2D,
   progress: number,
-  elapsedMs: number,
-  missFlashUntilMs: number,
+  failed: boolean,
 ) {
-  const start = getPointAtProgress(TARGET_START_PROGRESS);
-  const end = getPointAtProgress(TARGET_END_PROGRESS);
-  const center = getPointAtProgress(
-    (TARGET_START_PROGRESS + TARGET_END_PROGRESS) / 2,
+  c.save();
+  c.translate(PATH_START.x, PATH_START.y);
+  c.rotate(getPathAngle());
+  const length = Math.hypot(
+    PATH_END.x - PATH_START.x,
+    PATH_END.y - PATH_START.y,
   );
-  const isInside = isTargetProgress(progress);
-  const isMissFlash = elapsedMs < missFlashUntilMs;
-  const pulse = 0.5 + Math.sin(elapsedMs / 120) * 0.5;
-
-  context.lineCap = "round";
-  context.lineWidth = 28;
-  context.strokeStyle = isMissFlash
-    ? "rgba(248, 113, 113, 0.58)"
-    : isInside
-      ? "rgba(74, 222, 128, 0.7)"
-      : "rgba(250, 204, 21, 0.56)";
-  context.beginPath();
-  context.moveTo(start.x, start.y);
-  context.lineTo(end.x, end.y);
-  context.stroke();
-
-  context.lineWidth = 4;
-  context.strokeStyle = isInside ? "#bbf7d0" : "#fef08a";
-  context.beginPath();
-  context.arc(center.x, center.y, 58 + pulse * 5, 0, Math.PI * 2);
-  context.stroke();
+  const start = length * TARGET_START_PROGRESS;
+  const end = length * TARGET_END_PROGRESS;
+  const accent = failed
+    ? "#ff6856"
+    : isTargetProgress(progress)
+      ? "#62ffad"
+      : "#ffd34f";
+  c.fillStyle = "#08131899";
+  c.fillRect(0, -3, length, 6);
+  c.fillStyle = "#f8fafc";
+  for (let x = 0; x < length; x += 24)
+    c.fillRect(x, -2, Math.min(14, length - x), 4);
+  c.fillStyle = accent + "44";
+  c.fillRect(start, -42, end - start, 84);
+  c.strokeStyle = accent;
+  c.lineWidth = 4;
+  for (const [x, sign] of [
+    [start, 1],
+    [end, -1],
+  ]) {
+    c.beginPath();
+    c.moveTo(x + sign * 18, -42);
+    c.lineTo(x, -42);
+    c.lineTo(x, 42);
+    c.lineTo(x + sign * 18, 42);
+    c.stroke();
+  }
+  c.translate((start + end) / 2, -69);
+  c.rotate(-getPathAngle());
+  c.fillStyle = "#09131eed";
+  c.fillRect(-44, -14, 88, 28);
+  c.fillStyle = accent;
+  c.font = "bold 15px sans-serif";
+  c.textAlign = "center";
+  c.fillText("낙하 구역", 0, 5);
+  c.restore();
 }
 
 function drawPlane(
@@ -429,21 +415,25 @@ function drawParachuteTrail(
   position: Point,
   elapsedMs: number,
 ) {
-  const drop = Math.min((elapsedMs % 700) / 700, 1);
-
-  context.strokeStyle = "rgba(191, 219, 254, 0.55)";
-  context.lineWidth = 3;
+  const drop = clamp(elapsedMs / 600, 0, 1);
+  context.save();
+  context.translate(position.x, position.y + 40 + drop * 78);
+  context.scale(0.4 + drop * 0.6, 0.4 + drop * 0.6);
+  context.strokeStyle = "#fff";
+  context.lineWidth = 2;
+  for (const x of [-28, -10, 10, 28]) {
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(0, 32);
+    context.stroke();
+  }
+  context.fillStyle = "#ffb51e";
   context.beginPath();
-  context.moveTo(position.x - 10, position.y + 24);
-  context.lineTo(position.x - 22, position.y + 58 + drop * 16);
-  context.moveTo(position.x + 10, position.y + 24);
-  context.lineTo(position.x + 22, position.y + 58 + drop * 16);
-  context.stroke();
-
-  context.strokeStyle = "rgba(248, 250, 252, 0.75)";
-  context.beginPath();
-  context.arc(position.x, position.y + 74 + drop * 16, 28, Math.PI, 0);
-  context.stroke();
+  context.arc(0, 0, 28, Math.PI, 2 * Math.PI);
+  context.fill();
+  context.fillStyle = "#18222b";
+  context.fillRect(-5, 28, 10, 14);
+  context.restore();
 }
 
 function drawScene(
@@ -452,16 +442,11 @@ function drawScene(
   totalDurationMs: number,
   images: GameImages,
 ) {
-  const planeElapsedMs =
-    state.hasFailed && state.failureStartedAtMs !== null
-      ? state.failureStartedAtMs
-      : state.elapsedMs;
-  const progress = clamp(planeElapsedMs / totalDurationMs, 0, 1);
+  const progress = clamp(state.elapsedMs / totalDurationMs, 0, 1);
   const planePosition = getPointAtProgress(progress);
 
   drawTerrain(context, images.map);
-  drawTargetZone(context, progress, state.elapsedMs, state.missFlashUntilMs);
-  drawSegmentedFlightPath(context);
+  drawFlightPath(context, progress, state.hasFailed);
   drawPlane(
     context,
     planePosition,
@@ -472,15 +457,11 @@ function drawScene(
   );
 
   if (state.hasCleared) {
-    drawParachuteTrail(context, planePosition, state.elapsedMs);
+    drawParachuteTrail(context, planePosition, state.resultElapsedMs);
   }
 
-  if (state.hasFailed && state.failureStartedAtMs !== null) {
-    drawFailureEffect(
-      context,
-      planePosition,
-      state.elapsedMs - state.failureStartedAtMs,
-    );
+  if (state.hasFailed) {
+    drawFailureEffect(context, planePosition, state.resultElapsedMs);
   }
 }
 
@@ -592,8 +573,6 @@ export function useBattleGroundGameCanvas({
       }
 
       state.hasFailed = true;
-      state.failureStartedAtMs = state.elapsedMs;
-      state.missFlashUntilMs = state.elapsedMs + FAILURE_ANIMATION_MS;
       planeSoundRef.current?.stop();
       planeSoundRef.current = null;
 
@@ -637,6 +616,9 @@ export function useBattleGroundGameCanvas({
         : DEFAULT_BEAT_DURATION_MS;
     const totalDurationMs = beatCount * safeBeatDurationMs;
     const pixelRatio = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(CANVAS_WIDTH * pixelRatio);
+    canvas.height = Math.floor(CANVAS_HEIGHT * pixelRatio);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     let animationFrameId = 0;
 
     const render = (timestamp: number) => {
@@ -646,13 +628,12 @@ export function useBattleGroundGameCanvas({
 
       state.lastTimestamp = timestamp;
 
-      if (isActive && !state.hasCleared && !state.hasFailed) {
+      if (state.hasCleared || state.hasFailed) {
+        state.resultElapsedMs += deltaMs;
+      } else if (isActive) {
         state.elapsedMs = Math.min(state.elapsedMs + deltaMs, totalDurationMs);
       }
 
-      canvas.width = Math.floor(CANVAS_WIDTH * pixelRatio);
-      canvas.height = Math.floor(CANVAS_HEIGHT * pixelRatio);
-      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       drawScene(context, state, totalDurationMs, imagesRef.current);
 
       animationFrameId = window.requestAnimationFrame(render);

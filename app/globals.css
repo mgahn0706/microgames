@@ -278,70 +278,17 @@ body {
   }
 }
 
-@keyframes cookie-kingdom-flash {
-  0% {
+@keyframes cookie-kingdom-burst {
+  from {
     opacity: 0;
-    transform: scale(0.4);
+    transform: scale(0.48) rotate(-10deg);
   }
-
-  32% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0.25;
-    transform: scale(1.35);
-  }
-}
-
-@keyframes cookie-kingdom-screen-impact {
-  0%,
-  100% {
-    transform: translate(0);
-  }
-
-  12% {
-    transform: translate(-0.7%, 0.5%);
-  }
-
-  24% {
-    transform: translate(0.6%, -0.4%);
-  }
-
   38% {
-    transform: translate(-0.35%, -0.2%);
-  }
-}
-
-@keyframes cookie-kingdom-burst-spin {
-  0% {
-    opacity: 0;
-    transform: rotate(-24deg) scale(0.18);
-  }
-
-  36% {
     opacity: 1;
   }
-
-  100% {
+  to {
     opacity: 0.62;
-    transform: rotate(8deg) scale(1.18);
-  }
-}
-
-@keyframes cookie-kingdom-aura-expand {
-  0% {
-    opacity: 0;
-    transform: scale(0.2);
-  }
-
-  42% {
-    opacity: 0.95;
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
+    transform: scale(1.08) rotate(4deg);
   }
 }
 
@@ -380,17 +327,12 @@ body {
   animation: cookie-kingdom-wrong 300ms ease-in-out;
 }
 
-.cookie-kingdom-skill-flash {
-  animation: cookie-kingdom-flash 1750ms ease-out both;
+.cookie-kingdom-burst {
+  animation: cookie-kingdom-burst 850ms ease-out both;
 }
 
-.cookie-kingdom-screen-impact {
-  animation: cookie-kingdom-screen-impact 440ms linear both;
-  background: rgba(255, 247, 199, 0.16);
-}
-
-.cookie-kingdom-burst-rays,
 .cookie-kingdom-panel-burst {
+  opacity: 0.5;
   background: repeating-conic-gradient(
     from 8deg,
     rgba(255, 248, 190, 0.98) 0deg 4deg,
@@ -398,30 +340,6 @@ body {
     rgba(213, 102, 255, 0.9) 11deg 15deg,
     transparent 15deg 23deg
   );
-}
-
-.cookie-kingdom-burst-rays {
-  animation: cookie-kingdom-burst-spin 1550ms
-    cubic-bezier(0.18, 0.82, 0.28, 1.08) both;
-  border-radius: 9999px;
-  filter: blur(1px) drop-shadow(0 0 14px rgba(255, 229, 119, 0.82));
-  mask-image: radial-gradient(circle, #000 0 58%, transparent 76%);
-}
-
-.cookie-kingdom-panel-burst {
-  animation: cookie-kingdom-burst-spin 1750ms ease-out both;
-  opacity: 0.5;
-}
-
-.cookie-kingdom-aura-ring {
-  animation: cookie-kingdom-aura-expand 1250ms ease-out both;
-  box-shadow:
-    0 0 24px rgba(255, 239, 155, 0.88),
-    inset 0 0 24px rgba(224, 122, 255, 0.7);
-}
-
-.cookie-kingdom-aura-ring-two {
-  animation-delay: 160ms;
 }
 
 .cookie-kingdom-particle {
@@ -456,16 +374,6 @@ body {
   --particle-x: 13vw;
   --particle-y: 11vh;
   animation-delay: 220ms;
-}
-
-.cookie-kingdom-speed-lines {
-  background: repeating-linear-gradient(
-    154deg,
-    transparent 0 18px,
-    rgba(255, 245, 181, 0.84) 20px 26px,
-    transparent 28px 50px
-  );
-  filter: drop-shadow(0 0 8px rgba(255, 227, 127, 0.9));
 }
 
 .cookie-kingdom-comic-panel {

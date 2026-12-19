@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
-const BACKGROUND_SRC = "/games/nintendogs/images/background-and-dogs.png";
+const BACKGROUND_SRC = "/games/nintendogs/images/background-and-dogs.webp";
 const CURSOR_SRC = "/games/nintendogs/images/cursor.png";
 const CURSOR_RENDER_HEIGHT = 86;
 const CURSOR_RENDER_WIDTH = 92;

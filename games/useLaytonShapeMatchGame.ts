@@ -18,14 +18,14 @@ const ANSWER_WORD_VALUES = {
 } satisfies Record<string, LaytonAnswer>;
 
 const LAYTON_PUZZLE_PATHS = [
-  "/games/layton/images/four-A.png",
-  "/games/layton/images/four-B.png",
-  "/games/layton/images/one-A.png",
-  "/games/layton/images/one-B.png",
-  "/games/layton/images/three-A.png",
-  "/games/layton/images/three-B.png",
-  "/games/layton/images/two-A.png",
-  "/games/layton/images/two-B.png",
+  "/games/layton/images/four-A.webp",
+  "/games/layton/images/four-B.webp",
+  "/games/layton/images/one-A.webp",
+  "/games/layton/images/one-B.webp",
+  "/games/layton/images/three-A.webp",
+  "/games/layton/images/three-B.webp",
+  "/games/layton/images/two-A.webp",
+  "/games/layton/images/two-B.webp",
 ] as const;
 
 function isAnswerWord(value: string): value is keyof typeof ANSWER_WORD_VALUES {
