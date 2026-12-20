@@ -298,9 +298,9 @@ function renderGameCanvas(
   if (microgame.canvas === "rhythmStar") {
     return (
       <RhythmStarGame
+        key={isActive ? "playing" : "preview"}
         beatDurationMs={beatDurationMs}
         isActive={isActive}
-        microgame={microgame}
       />
     );
   }
@@ -362,7 +362,9 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "leagueChampionBan") {
-    return <LeagueChampionBanGame microgame={microgame} beatsLeft={beatsLeft} />;
+    return (
+      <LeagueChampionBanGame microgame={microgame} beatsLeft={beatsLeft} />
+    );
   }
 
   if (microgame.canvas === "luigiMansionHide") {

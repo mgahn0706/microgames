@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import type { Microgame } from "@/data/microgames";
 import { useRhythmStarGame } from "@/games/useRhythmStarGame";
 import styles from "./RhythmStarGame.module.css";
 
@@ -24,15 +23,12 @@ const LANE_COLORS = [
 export function RhythmStarGame({
   beatDurationMs,
   isActive,
-  microgame,
 }: Readonly<{
   beatDurationMs: number;
   isActive: boolean;
-  microgame: Microgame;
 }>) {
   const { activeLaneIndex, elapsedBeats, feedback, keys, notes } =
     useRhythmStarGame({
-      beatCount: microgame.beatCount,
       beatDurationMs,
       isActive,
     });

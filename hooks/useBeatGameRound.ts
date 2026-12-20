@@ -143,6 +143,7 @@ export function useBeatGameRound({
   });
   const [speedLevel, setSpeedLevel] = useState(0);
   const earlySuccessResultTimerRef = useRef<number | null>(null);
+  const hasResolvedRef = useRef(false);
   const hasClearedCurrentGameRef = useRef(false);
   const latestRoundStateRef = useRef({ phase, roundNumber });
   const [successFeedbackRound, setSuccessFeedbackRound] = useState<
@@ -185,6 +186,7 @@ export function useBeatGameRound({
     setInstructionStep(noControlHints ? "floor" : "idle");
     setPhase("instruction");
     setRoundResult("idle");
+    hasResolvedRef.current = false;
     hasClearedCurrentGameRef.current = false;
     setSuccessFeedbackRound(null);
     setFailureFeedbackRound(null);
@@ -193,10 +195,11 @@ export function useBeatGameRound({
 
   const showResult = useCallback(
     (result: Exclude<GameRoundResult, "idle">) => {
-      if (phase !== "game") {
+      if (phase !== "game" || hasResolvedRef.current) {
         return;
       }
 
+      hasResolvedRef.current = true;
       clearEarlySuccessResultTimer();
       setRoundResult(result);
       setPhase("result");
@@ -239,7 +242,9 @@ export function useBeatGameRound({
         if (currentGameTimeoutDelayMs > 0) {
           timeoutFailureResultTimer = gameClock.setTimeout(() => {
             timeoutFailureResultTimer = null;
-            showResult("failure");
+            showResult(
+              hasClearedCurrentGameRef.current ? "success" : "failure",
+            );
           }, currentGameTimeoutDelayMs);
           return;
         }
@@ -476,7 +481,12 @@ export function useBeatGameRound({
         setFailureFeedbackRound(roundNumber);
       },
       recordSuccess: () => {
+        if (hasResolvedRef.current) {
+          return false;
+        }
+
         hasClearedCurrentGameRef.current = true;
+        return true;
       },
       roundNumber,
       roundResult,

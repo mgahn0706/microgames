@@ -206,7 +206,9 @@ export function GameScreen({
     (phase === "instruction" && instructionStep === "promptTransition") ||
     (phase === "game" && beatsLeft === gameBeatCount);
   const recordSuccessWithClearSound = useCallback(() => {
-    recordSuccess();
+    if (!recordSuccess()) {
+      return;
+    }
 
     if (microgame.canvas === "babaIsYou" || microgame.canvas === "discDog") {
       return;

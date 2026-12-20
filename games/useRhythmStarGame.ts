@@ -21,7 +21,6 @@ type RhythmStarFeedback = Readonly<{
 
 const LANE_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
 const TARGET_BEATS = [4, 7, 10] as const;
-const CLEAR_BEAT_OFFSET = 0.06;
 const HIT_WINDOW_BEATS = 0.78;
 const PERFECT_WINDOW_BEATS = 0.2;
 const GREAT_WINDOW_BEATS = 0.42;
@@ -52,7 +51,9 @@ function createNotes(): RhythmStarNote[] {
   );
 }
 
-function getJudgement(deltaBeats: number): Exclude<RhythmStarJudgement, "miss"> {
+function getJudgement(
+  deltaBeats: number,
+): Exclude<RhythmStarJudgement, "miss"> {
   const absoluteDelta = Math.abs(deltaBeats);
 
   if (absoluteDelta <= PERFECT_WINDOW_BEATS) {
@@ -96,11 +97,9 @@ function hasAnyNoteInHitWindow(
 }
 
 export function useRhythmStarGame({
-  beatCount,
   beatDurationMs,
   isActive,
 }: Readonly<{
-  beatCount: number;
   beatDurationMs: number;
   isActive: boolean;
 }>): Readonly<{
@@ -110,7 +109,6 @@ export function useRhythmStarGame({
   keys: typeof LANE_KEYS;
   notes: readonly RhythmStarNote[];
 }> {
-  const allNotesHitRef = useRef(false);
   const animationFrameRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
   const elapsedBeatsRef = useRef(0);
@@ -169,23 +167,6 @@ export function useRhythmStarGame({
       return;
     }
 
-    allNotesHitRef.current = false;
-    clearedRef.current = false;
-    elapsedBeatsRef.current = 0;
-    startTimestampRef.current = null;
-    setActiveLaneIndex(null);
-    setElapsedBeats(0);
-    setFeedback(null);
-    setNotes(createNotes());
-  }, [isActive]);
-
-  useEffect(() => {
-    if (!isActive) {
-      return;
-    }
-
-    const clearBeat = Math.max(0, beatCount - CLEAR_BEAT_OFFSET);
-
     const tick = (timestamp: number) => {
       if (startTimestampRef.current === null) {
         startTimestampRef.current = timestamp;
@@ -196,10 +177,6 @@ export function useRhythmStarGame({
 
       elapsedBeatsRef.current = nextElapsedBeats;
       setElapsedBeats(nextElapsedBeats);
-
-      if (allNotesHitRef.current && nextElapsedBeats >= clearBeat) {
-        dispatchClearOnce();
-      }
 
       setNotes((currentNotes) => {
         const nextNotes = currentNotes.map((note) =>
@@ -223,7 +200,15 @@ export function useRhythmStarGame({
 
       animationFrameRef.current = null;
     };
-  }, [beatCount, beatDurationMs, dispatchClearOnce, isActive]);
+  }, [beatDurationMs, isActive]);
+
+  const allNotesHit = notes.every((note) => note.status === "hit");
+
+  useEffect(() => {
+    if (isActive && allNotesHit) {
+      dispatchClearOnce();
+    }
+  }, [allNotesHit, dispatchClearOnce, isActive]);
 
   useEffect(() => {
     if (!isActive) {
@@ -265,10 +250,6 @@ export function useRhythmStarGame({
         );
 
         showFeedback(getJudgement(bestHit.deltaBeats));
-
-        if (nextNotes.every((note) => note.status === "hit")) {
-          allNotesHitRef.current = true;
-        }
 
         return nextNotes;
       });

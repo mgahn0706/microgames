@@ -187,7 +187,7 @@ export function usePracticeMicrogame(
 
       timeoutFailureResultTimer = gameClock.setTimeout(() => {
         timeoutFailureResultTimer = null;
-        showResult("failure");
+        showResult(hasClearedRef.current ? "success" : "failure");
       }, resultDelayMs);
     }, durationMs);
 
