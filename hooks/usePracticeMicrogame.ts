@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { MICROGAME_BGM_BY_CANVAS } from "@/data/microgameBgmTracks";
 import type { Microgame } from "@/data/microgames";
 import { BEAR_REVEAL_MS } from "@/games/useMinigameExGame";
+import { BOMB_EXPLOSION_MS } from "@/games/useWariowareTouchedGame";
 import { SUDDEN_DEATH_ANIMATION_MS } from "@/games/useSurviveMolaMolaGame";
 import type { InstructionStep } from "@/hooks/useBeatGameRound";
 import { useMicrogameInput } from "@/hooks/useMicrogameInput";
@@ -89,7 +90,11 @@ export function usePracticeMicrogame(
     }
 
     bgmLibrary
-      .playSoundEffect(getRandomClearSoundEffect())
+      .playSoundEffect(
+        microgame.canvas === "wariowareTouched"
+          ? "wariowareSuccess"
+          : getRandomClearSoundEffect(),
+      )
       .catch((error: unknown) => {
         console.error(error);
       });
@@ -168,7 +173,9 @@ export function usePracticeMicrogame(
         ? BEAR_REVEAL_MS
         : microgame.canvas === "surviveMolaMolaShrimp"
           ? SUDDEN_DEATH_ANIMATION_MS
-          : 0;
+          : microgame.canvas === "wariowareTouched"
+            ? BOMB_EXPLOSION_MS
+            : 0;
     const endsAt = startedAt + durationMs;
     let timeoutFailureResultTimer: number | null = null;
     const beatTimer = gameClock.setInterval(() => {
@@ -268,6 +275,10 @@ export function usePracticeMicrogame(
 
     if (!result) {
       return;
+    }
+
+    if (microgame.canvas === "wariowareTouched" && result === "failure") {
+      void bgmLibrary.playSoundEffect("wariowareFail").catch(console.error);
     }
 
     const resultTrack = result === "failure" ? "fail" : "success";

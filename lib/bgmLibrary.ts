@@ -19,6 +19,7 @@ export type BgmTrack =
   | "cutTheRope"
   | "wanted"
   | "pokemonDp"
+  | "pokemonHgss"
   | "catMario"
   | "donkeyKong"
   | "animalFarm"
@@ -76,6 +77,7 @@ export type BgmTrack =
   | "suikaGame"
   | "tetris"
   | "undertale"
+  | "wariowareTouched"
   | "wiiSports"
   | "wordle"
   | "zelda"
@@ -167,6 +169,8 @@ export type SoundEffectTrack =
   | "pokerougeBuy"
   | "pokerougeSelect"
   | "rhythmHeroSpin"
+  | "wariowareSuccess"
+  | "wariowareFail"
   | "rummikubTilePlaced"
   | "runeEffect"
   | "starcraftMove"
@@ -203,6 +207,7 @@ const STATIC_BGM_TRACK_PATHS = {
   cookingMama: "/games/cooking-mama/sounds/round.mp3",
   cutTheRope: "/games/cut-the-rope/sounds/round.mp3",
   wanted: "/games/supermario-64-ds/sounds/round.mp3",
+  pokemonHgss: "/games/pokemon-hgss/sounds/1-30. Ruins of Alph_.mp3",
   pokemonDp: "/games/pokemon-dp/sounds/round.mp3",
   catMario: "/games/cat-mario/sounds/round.mp3",
   donkeyKong: "/games/donkey-kong/sounds/round.mp3",
@@ -265,6 +270,7 @@ const STATIC_BGM_TRACK_PATHS = {
   suikaGame: "/games/suika-game/sounds/suika-game-bgm.mp3",
   tetris: "/games/tetris/sounds/tetris-bgm.mp3",
   undertale: "/games/undertale/sounds/undertale-bgm.mp3",
+  wariowareTouched: "/games/warioware-touched/sounds/bgm.mp3",
   wiiSports: "/games/wii-sports/sounds/wii-sports-bgm.mp3",
   wordle: "/games/wordle/sounds/wordle-bgm.mp3",
   zelda: "/games/zelda/sounds/zelda-bgm.mp3",
@@ -361,6 +367,8 @@ const SOUND_EFFECT_TRACK_PATHS = {
   pokerougeBuy: "/games/pokerouge/sounds/buy.wav",
   pokerougeSelect: "/games/pokerouge/sounds/select.wav",
   rhythmHeroSpin: "/games/rhythm-hero/sounds/spinning-sound.mp3",
+  wariowareSuccess: "/games/warioware-touched/sounds/success.wav",
+  wariowareFail: "/games/warioware-touched/sounds/fail.wav",
   rummikubTilePlaced: "/games/rummikub/sounds/tile-placed.mp3",
   runeEffect: "/games/maple-story-rune/sounds/rune-effect.mp3",
   starcraftMove: "/games/starcraft/sounds/moving-voice.wav",
@@ -414,6 +422,7 @@ const BGM_TRACK_BEATS = {
   cutTheRope: 12,
   wanted: 8,
   pokemonDp: 8,
+  pokemonHgss: 36,
   catMario: 8,
   donkeyKong: 48,
   animalFarm: 36,
@@ -479,6 +488,7 @@ const BGM_TRACK_BEATS = {
   suikaGame: 8,
   tetris: 12,
   undertale: 8,
+  wariowareTouched: 20,
   wiiSports: 8,
   wordle: 52,
   zelda: 12,
@@ -503,6 +513,7 @@ const BGM_TRACK_SOURCE_BEAT_DURATION_SECONDS: Partial<
   poppyPlaytime: DEFAULT_BEAT_DURATION_SECONDS,
   pikachuVolleyball: DEFAULT_BEAT_DURATION_SECONDS,
   pokerouge: DEFAULT_BEAT_DURATION_SECONDS,
+  pokemonHgss: DEFAULT_BEAT_DURATION_SECONDS,
   pokemonMysteryDungeon: DEFAULT_BEAT_DURATION_SECONDS,
   discDog: DEFAULT_BEAT_DURATION_SECONDS,
   rhythmStar: DEFAULT_BEAT_DURATION_SECONDS,

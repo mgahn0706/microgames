@@ -1,5 +1,6 @@
 import type { FormInstruction } from "@/data/formInstructions";
 import { FORM_INSTRUCTIONS } from "@/data/formInstructions";
+import { isBossMicrogameRound } from "@/lib/roundRules";
 
 export type MicrogameControl =
   | "arrowAndSpace"
@@ -80,12 +81,14 @@ export type MicrogameCanvas =
   | "pokerougeShop"
   | "pokemonMysteryDungeon"
   | "pokemonDp"
+  | "pokemonHgss"
   | "pokemonTcgPocket"
   | "pokemonTyping"
   | "discDog"
   | "rhythmHeavenChorus"
   | "rhythmHeroSpinner"
   | "rhythmStar"
+  | "rubiksCube"
   | "rummikubAttach"
   | "snakeApple"
   | "starcraftMove"
@@ -102,6 +105,7 @@ export type MicrogameCanvas =
   | "ticTacToe"
   | "twoThousandFortyEightBoss"
   | "undertaleMouse"
+  | "wariowareTouched"
   | "wiiSportsDualPress"
   | "wordleBoss"
   | "zeldaCircleDraw"
@@ -360,6 +364,20 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 12,
+    canvas: "rubiksCube",
+    microscope: {
+      imageAlt: "루빅스 큐브",
+      imageSrc: "/games/rubiks-cube/images/thumbnail.svg",
+    },
+    control: "mouseDrag",
+    id: "rubiks-cube",
+    startPrompt: "큐브를 맞춰라!",
+    title: "루빅스 큐브",
+    type: "normal",
+  },
+
+  {
     beatCount: 8,
     canvas: "minecraftMining",
     microscope: {
@@ -374,16 +392,16 @@ export const MICROGAMES = [
   },
 
   {
-    beatCount: 12,
-    canvas: "brainAgeMath",
+    beatCount: 20,
+    canvas: "wariowareTouched",
     microscope: {
-      imageAlt: "닌텐도 DS 두뇌 트레이닝 계산 화면",
-      imageSrc: "/games/brain-age/images/background.webp",
+      imageAlt: "샤프의 빨간 버튼",
+      imageSrc: "/games/warioware-touched/images/thumbnail.svg",
     },
-    control: "numberKeys",
-    id: "brain-age-ds-math",
-    startPrompt: "계산해라!",
-    title: "매일매일 DS 두뇌 트레이닝",
+    control: "mouseClick",
+    id: "warioware-touched",
+    startPrompt: "샤프를 20번 눌러라!",
+    title: "만져라! 메이드 인 와리오",
     type: "normal",
   },
 
@@ -398,6 +416,20 @@ export const MICROGAMES = [
     id: "brain-academy-block-count",
     startPrompt: "블록은 몇 개?",
     title: "말랑말랑 두뇌교실",
+    type: "normal",
+  },
+
+  {
+    beatCount: 12,
+    canvas: "brainAgeMath",
+    microscope: {
+      imageAlt: "닌텐도 DS 두뇌 트레이닝 계산 화면",
+      imageSrc: "/games/brain-age/images/background.webp",
+    },
+    control: "numberKeys",
+    id: "brain-age-ds-math",
+    startPrompt: "계산해라!",
+    title: "매일매일 DS 두뇌 트레이닝",
     type: "normal",
   },
 
@@ -1397,6 +1429,20 @@ export const MICROGAMES = [
 
   {
     beatCount: 36,
+    canvas: "pokemonHgss",
+    microscope: {
+      imageAlt: "알프의 유적 석판 퍼즐",
+      imageSrc: "/games/pokemon-hgss/images/thumbnail.svg",
+    },
+    control: "mouseDrag",
+    id: "pokemon-hgss",
+    startPrompt: "석판을 맞춰라!",
+    title: "포켓몬스터 하트골드",
+    type: "boss",
+  },
+
+  {
+    beatCount: 36,
     canvas: "halliGalliBoss",
     microscope: {
       imageAlt: "할리갈리 종",
@@ -1428,9 +1474,7 @@ function getSeededMicrogameIndex(
   return Math.floor(normalizedSeed * poolSize);
 }
 
-export function isBossMicrogameRound(roundNumber: number) {
-  return roundNumber > 1 && (roundNumber - 1) % 12 === 0;
-}
+export { isBossMicrogameRound };
 
 export function getMicrogamePoolForRound(roundNumber: number) {
   return isBossMicrogameRound(roundNumber)

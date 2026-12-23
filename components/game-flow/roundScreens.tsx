@@ -206,9 +206,16 @@ export function MicrogameRoundScreen({
       />
       {isTransitioning ||
       microgame.canvas === "crazyArcade" ||
+      microgame.canvas === "wariowareTouched" ||
       microgame.canvas === "leagueChampionBan" ? null : (
         <>
-          <div className="timer-beat-shell absolute left-4 top-4 z-50 size-28 sm:left-6 sm:top-6 sm:size-32">
+          <div
+            className={`timer-beat-shell absolute z-50 ${
+              microgame.canvas === "pokemonHgss"
+                ? "left-[2vmin] top-[2vmin] size-[min(18vmin,8rem)]"
+                : "left-4 top-4 size-28 sm:left-6 sm:top-6 sm:size-32"
+            }`}
+          >
             <Image
               src="/games/game-flow/images/timer.webp"
               alt=""
@@ -218,7 +225,13 @@ export function MicrogameRoundScreen({
               priority
               unoptimized
             />
-            <p className="timer-beat-number absolute inset-0 grid place-items-center pt-2 text-4xl font-black leading-none text-white sm:text-5xl">
+            <p
+              className={`timer-beat-number absolute inset-0 grid place-items-center font-black leading-none text-white ${
+                microgame.canvas === "pokemonHgss"
+                  ? "pt-[6%] text-[length:min(6vmin,3rem)]"
+                  : "pt-2 text-4xl sm:text-5xl"
+              }`}
+            >
               {beatsLeft}
             </p>
           </div>

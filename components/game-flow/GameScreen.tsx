@@ -8,11 +8,13 @@ import {
 import { MICROGAME_BGM_BY_CANVAS } from "@/data/microgameBgmTracks";
 import { getMicrogamePoolForRound, type Microgame } from "@/data/microgames";
 import { BEAR_REVEAL_MS } from "@/games/useMinigameExGame";
+import { BOMB_EXPLOSION_MS } from "@/games/useWariowareTouchedGame";
 import { SUDDEN_DEATH_ANIMATION_MS } from "@/games/useSurviveMolaMolaGame";
 import { useBeatGameRound } from "@/hooks/useBeatGameRound";
 import { useMicrogameInput } from "@/hooks/useMicrogameInput";
 import { useSynchronizedRhythm } from "@/hooks/useSynchronizedRhythm";
 import { bgmLibrary, type SoundEffectTrack } from "@/lib/bgmLibrary";
+import { getRoundTransition, isBossMicrogameRound } from "@/lib/roundRules";
 import { FixedLivesOverlay } from "./FixedLivesOverlay";
 import {
   NO_CONTROL_RESULT_BGM_TRACKS,
@@ -183,7 +185,9 @@ export function GameScreen({
         ? BEAR_REVEAL_MS
         : game.canvas === "surviveMolaMolaShrimp"
           ? SUDDEN_DEATH_ANIMATION_MS
-          : 0,
+          : game.canvas === "wariowareTouched"
+            ? BOMB_EXPLOSION_MS
+            : 0,
     initialSpeedMultiplier: challengeModes.fastStart
       ? FAST_START_INITIAL_SPEED_MULTIPLIER
       : 1,
@@ -220,7 +224,11 @@ export function GameScreen({
 
     clearSoundPlayedRoundRef.current = roundNumber;
     bgmLibrary
-      .playSoundEffect(getRandomClearSoundEffect())
+      .playSoundEffect(
+        microgame.canvas === "wariowareTouched"
+          ? "wariowareSuccess"
+          : getRandomClearSoundEffect(),
+      )
       .then(confirmSuccessFeedback)
       .catch((error: unknown) => {
         console.error(error);
@@ -310,20 +318,20 @@ export function GameScreen({
       ? "intermissionNoControl"
       : "intermission";
     const shouldGoToGameOver = roundResult === "failure" && lives <= 0;
-    const shouldSpeedUpAfterResult = roundNumber % 4 === 0;
+    const shouldQueueIntermission =
+      !shouldGoToGameOver &&
+      !isBossMicrogameRound(roundNumber) &&
+      getRoundTransition(roundNumber) === "instruction";
 
     if (!nextResultBgmTrack) {
       return;
     }
 
-    if (shouldGoToGameOver) {
-      bgmLibrary.play(nextResultBgmTrack, "once").catch((error: unknown) => {
-        console.error(error);
-      });
-      return;
+    if (microgame.canvas === "wariowareTouched" && roundResult === "failure") {
+      void bgmLibrary.playSoundEffect("wariowareFail").catch(console.error);
     }
 
-    if (shouldSpeedUpAfterResult) {
+    if (!shouldQueueIntermission) {
       bgmLibrary.play(nextResultBgmTrack, "once").catch((error: unknown) => {
         console.error(error);
       });

@@ -1,0 +1,133 @@
+.scene {
+  width: 100vw;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #49321f, #140e0c);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+.board {
+  position: relative;
+  width: min(100vw, 133.333dvh);
+  aspect-ratio: 4/3;
+  container-type: inline-size;
+  box-shadow: 0 0 6rem #0009;
+}
+.board canvas {
+  display: block;
+  image-rendering: pixelated;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.base,
+.tile,
+.socket,
+.hint {
+  position: absolute;
+}
+.base {
+  inset: 0;
+}
+.tile,
+.socket {
+  width: 12.5%;
+  height: 16.666667%;
+}
+.socket {
+  background: #30180391;
+  border: 0.45cqw dashed #fedb8e90;
+  box-shadow: inset 0 0.8cqw 1.6cqw #31180288;
+}
+.socket[data-hover="true"] {
+  background: #efb64845;
+  border-color: #fff5cc;
+}
+.tile {
+  padding: 0;
+  background: transparent;
+  border: none;
+  touch-action: none;
+}
+.tile:enabled {
+  cursor: grab;
+  filter: drop-shadow(0 0.65cqw 0 #452712)
+    drop-shadow(0 0.3cqw 0.3cqw #24130290);
+  z-index: 1;
+}
+.tile canvas {
+  transition: rotate 135ms ease-out;
+}
+.tile:enabled:hover {
+  filter: brightness(1.14) drop-shadow(0 0.45cqw 0 #59391a);
+}
+.tile[data-held="true"] {
+  cursor: grabbing;
+  z-index: 3;
+  scale: 1.04;
+  filter: brightness(1.14) drop-shadow(0 1cqw 0.6cqw #241302aa);
+}
+.tile:disabled {
+  animation: lock 340ms ease-out;
+}
+@keyframes lock {
+  from {
+    filter: brightness(1.65);
+  }
+  to {
+    filter: brightness(1);
+  }
+}
+.hint {
+  bottom: 2.3%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: clamp(12px, 2.6cqw, 26px);
+  font-weight: 800;
+  white-space: nowrap;
+  color: #fff2ca;
+  background: #482912e6;
+  border: 0.27cqw solid #ecd09d;
+  box-shadow: 0 0 0 0.4cqw #55381c;
+  border-radius: 0.9cqw;
+  padding: 0.5cqw 2cqw;
+}
+
+.undo {
+  position: absolute;
+  top: 2.3%;
+  left: 50%;
+  translate: -50% 0;
+  min-height: 32px;
+  font-size: clamp(13px, 2.7cqw, 26px);
+  font-weight: 800;
+  padding: 0.65cqw 2cqw;
+  border-radius: 1cqw;
+  border: 0.3cqw solid #f3d49c;
+  background: #512f17;
+  box-shadow: 0 0.5cqw #40200f;
+  color: #fff3cf;
+  cursor: pointer;
+}
+.undo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.undo:enabled:active {
+  translate: -50% 0.4cqw;
+}
+.tile[data-rotate="true"]:not([data-held="true"])::after {
+  content: "↻";
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: #fff7ca;
+  background: #653611;
+  border: 0.25cqw solid #ffdb73;
+  border-radius: 50%;
+  font: bold 3.3cqw/1.2 sans-serif;
+  width: 4cqw;
+  pointer-events: none;
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<defs>
+<g id="row"><rect width="46" height="46" rx="6"/><rect x="50" width="46" height="46" rx="6"/><rect x="100" width="46" height="46" rx="6"/></g>
+<g id="side" stroke="#101628" stroke-width="4"><use href="#row"/><use href="#row" y="50"/><use href="#row" y="100"/></g>
+</defs>
+<use href="#side" transform="matrix(.85 .4 -.85 .4 150 14)" fill="#f5faff"/>
+<use href="#side" transform="matrix(.85 .4 0 1 26 72)" fill="#118bff"/>
+<use href="#side" transform="matrix(.85 -.4 0 1 150 130)" fill="#fc3452"/>
+</svg>

@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { ArcadeGame } from "@/games/ArcadeGame";
 import { SuperMarioWantedGame } from "@/games/SuperMarioWantedGame";
+import { PokemonHgssGame } from "@/games/PokemonHgssGame";
 import { PokemonDpGame } from "@/games/PokemonDpGame";
 import { CatMarioGame } from "@/games/CatMarioGame";
 import { DonkeyKongBossGame } from "@/games/DonkeyKongBossGame";
@@ -72,6 +73,7 @@ import { DiscDogGame } from "@/games/DiscDogGame";
 import { RhythmHeavenChorusGame } from "@/games/RhythmHeavenChorusGame";
 import { RhythmHeroGame } from "@/games/RhythmHeroGame";
 import { RhythmStarGame } from "@/games/RhythmStarGame";
+import { RubiksCubeGame } from "@/games/RubiksCubeGame";
 import { RummikubGame } from "@/games/RummikubGame";
 import { SnakeGame } from "@/games/SnakeGame";
 import { StarcraftMoveGame } from "@/games/StarcraftMoveGame";
@@ -87,6 +89,7 @@ import { TheWorldHardestGame } from "@/games/TheWorldHardestGame";
 import { TicTacToeGame } from "@/games/TicTacToeGame";
 import { TwoThousandFortyEightBossGame } from "@/games/TwoThousandFortyEightBossGame";
 import { UndertaleMouseGame } from "@/games/UndertaleMouseGame";
+import { WariowareTouchedGame } from "@/games/WariowareTouchedGame";
 import { WiiSportsGame } from "@/games/WiiSportsGame";
 import { WordleBossGame } from "@/games/WordleBossGame";
 import { ZeldaCircleDrawGame } from "@/games/ZeldaCircleDrawGame";
@@ -193,6 +196,10 @@ function renderGameCanvas(
     );
   }
 
+  if (microgame.canvas === "pokemonHgss") {
+    return <PokemonHgssGame isActive={isActive} />;
+  }
+
   if (microgame.canvas === "pokemonDp") {
     return <PokemonDpGame isActive={isActive} />;
   }
@@ -236,6 +243,16 @@ function renderGameCanvas(
 
   if (microgame.canvas === "undertaleMouse") {
     return <UndertaleMouseGame microgame={microgame} />;
+  }
+
+  if (microgame.canvas === "wariowareTouched") {
+    return (
+      <WariowareTouchedGame
+        beatCount={microgame.beatCount}
+        isActive={isActive}
+        beatDurationMs={beatDurationMs}
+      />
+    );
   }
 
   if (microgame.canvas === "wiiSportsDualPress") {
@@ -306,6 +323,12 @@ function renderGameCanvas(
         beatDurationMs={beatDurationMs}
         isActive={isActive}
       />
+    );
+  }
+
+  if (microgame.canvas === "rubiksCube") {
+    return (
+      <RubiksCubeGame isActive={isActive} beatDurationMs={beatDurationMs} />
     );
   }
 

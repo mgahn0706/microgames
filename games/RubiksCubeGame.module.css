@@ -1,0 +1,87 @@
+.scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  font-size: min(16vmin, 150px);
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    #38598e,
+    #19274e 55%,
+    #090f28
+  );
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#ccdeff32 1px, transparent 1.4px) center / 22px
+    22px;
+  mask-image: linear-gradient(transparent 25%, black);
+}
+.shadow {
+  position: absolute;
+  width: 4em;
+  height: 0.55em;
+  top: calc(50% + 2.27em);
+  background: radial-gradient(ellipse, #04091cad, transparent 70%);
+}
+.scene[data-solved="true"] .shadow {
+  background: radial-gradient(ellipse, #54ffd3aa, transparent 70%);
+}
+.cube,
+.piece,
+.face {
+  width: 1em;
+  height: 1em;
+  transform-style: preserve-3d;
+}
+.cube {
+  position: relative;
+}
+.piece,
+.face {
+  position: absolute;
+  inset: 0;
+}
+.face {
+  backface-visibility: hidden;
+  background: #0b1020;
+  border-radius: 8%;
+  box-shadow: inset 0 0 0 0.012em #272d3c;
+}
+.sticker {
+  position: absolute;
+  inset: 4%;
+  border-radius: 12%;
+  background-image: linear-gradient(145deg, #ffffff23, transparent 45%, #0002);
+  box-shadow:
+    inset 0.015em 0.026em 0.01em #ffffff65,
+    inset -0.014em -0.04em 0.01em #0003;
+}
+.scene[data-solved="false"] .face:not([data-handle]) .sticker {
+  filter: brightness(0.76);
+}
+.face[data-handle] .sticker {
+  outline: 0.035em solid #fff;
+  outline-offset: -0.025em;
+  box-shadow:
+    inset 0 0 0.12em #fff9,
+    0 0 0.09em #fff8;
+}
+.face[data-handle="horizontal"] {
+  cursor: ew-resize;
+}
+.face[data-handle="vertical"] {
+  cursor: ns-resize;
+}
+.piece {
+  pointer-events: none;
+}
+.face[data-handle] {
+  pointer-events: auto;
+}

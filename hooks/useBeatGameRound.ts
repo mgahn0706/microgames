@@ -1,6 +1,11 @@
 "use client";
 
 import type { Microgame } from "@/data/microgames";
+import {
+  getRoundSpeedLevel,
+  getRoundTransition,
+  isBossMicrogameRound,
+} from "@/lib/roundRules";
 import { gameClock } from "@/lib/gameClock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameRoundResult } from "@/hooks/useGameScreenFlow";
@@ -13,8 +18,6 @@ const RESULT_BEATS = 4;
 const SPEED_UP_BEATS = 8;
 const BOSS_STAGE_BEATS = 8;
 const ONE_UP_BEATS = 8;
-const SPEED_UP_INTERVAL_ROUNDS = 4;
-const BOSS_STAGE_INTERVAL_ROUNDS = 12;
 const EARLY_SUCCESS_RESULT_BEAT_INTERVAL = 4;
 const EARLY_SUCCESS_RESULT_DELAY_MS = 500;
 const SPEED_UP_BEAT_DURATION_MULTIPLIER = 1 / 1.1;
@@ -93,20 +96,6 @@ function getBeatDurationMs(speedLevel: number, initialSpeedMultiplier: number) {
   return (RHYTHM_DURATION_MS * speedRate) / initialSpeedMultiplier;
 }
 
-function getBossStageSpeedLevel(roundNumber: number) {
-  return Math.max(roundNumber / BOSS_STAGE_INTERVAL_ROUNDS - 1, 0);
-}
-
-function getPostBossGameSpeedLevel(roundNumber: number) {
-  return getBossStageSpeedLevel(roundNumber - 1) + 1;
-}
-
-function isBossGameRound(roundNumber: number) {
-  return (
-    roundNumber > 1 && (roundNumber - 1) % BOSS_STAGE_INTERVAL_ROUNDS === 0
-  );
-}
-
 function getPhaseBeatDurationMs(
   phase: GameRoundPhase,
   speedLevel: number,
@@ -141,7 +130,6 @@ export function useBeatGameRound({
     beatsLeft: DEFAULT_GAME_BEATS,
     key: "instruction-1",
   });
-  const [speedLevel, setSpeedLevel] = useState(0);
   const earlySuccessResultTimerRef = useRef<number | null>(null);
   const hasResolvedRef = useRef(false);
   const hasClearedCurrentGameRef = useRef(false);
@@ -163,6 +151,9 @@ export function useBeatGameRound({
     phase,
     currentGameBeatCount,
     noControlHints,
+  );
+  const speedLevel = getRoundSpeedLevel(
+    phase === "bossStage" ? roundNumber + 1 : roundNumber,
   );
   const beatDurationMs = getPhaseBeatDurationMs(
     phase,
@@ -210,7 +201,7 @@ export function useBeatGameRound({
         onFailure();
       }
 
-      if (isBossGameRound(roundNumber)) {
+      if (isBossMicrogameRound(roundNumber)) {
         setShouldOneUpAfterResult(result === "success");
       }
     },
@@ -258,60 +249,20 @@ export function useBeatGameRound({
         return;
       }
 
-      if (phase === "result" && shouldOneUpAfterResult && shouldPlayOneUp) {
-        setShouldOneUpAfterResult(false);
-        setPhase("oneUp");
-        return;
-      }
+      if (phase === "result") {
+        if (shouldOneUpAfterResult) {
+          setShouldOneUpAfterResult(false);
+          if (shouldPlayOneUp) {
+            setPhase("oneUp");
+            return;
+          }
+        }
 
-      if (phase === "result" && shouldOneUpAfterResult) {
-        setShouldOneUpAfterResult(false);
-        setSpeedLevel(getPostBossGameSpeedLevel(roundNumber));
-        setRoundNumber((currentRoundNumber) => currentRoundNumber + 1);
-        beginInstruction();
-        return;
-      }
-
-      if (phase === "result" && isBossGameRound(roundNumber)) {
-        setSpeedLevel(getPostBossGameSpeedLevel(roundNumber));
-        setRoundNumber((currentRoundNumber) => currentRoundNumber + 1);
-        beginInstruction();
-        return;
-      }
-
-      if (
-        phase === "result" &&
-        roundNumber % BOSS_STAGE_INTERVAL_ROUNDS === 0
-      ) {
-        setSpeedLevel(getBossStageSpeedLevel(roundNumber));
-        setPhase("bossStage");
-        return;
-      }
-
-      if (phase === "result" && roundNumber % SPEED_UP_INTERVAL_ROUNDS === 0) {
-        setPhase("speedUp");
-        return;
-      }
-
-      if (phase === "speedUp") {
-        setSpeedLevel((currentSpeedLevel) => currentSpeedLevel + 1);
-        setRoundNumber((currentRoundNumber) => currentRoundNumber + 1);
-        beginInstruction();
-        return;
-      }
-
-      if (phase === "bossStage") {
-        setShouldOneUpAfterResult(false);
-        setRoundNumber((currentRoundNumber) => currentRoundNumber + 1);
-        beginInstruction();
-        return;
-      }
-
-      if (phase === "oneUp") {
-        setSpeedLevel(getPostBossGameSpeedLevel(roundNumber));
-        setRoundNumber((currentRoundNumber) => currentRoundNumber + 1);
-        beginInstruction();
-        return;
+        const transition = getRoundTransition(roundNumber);
+        if (transition !== "instruction") {
+          setPhase(transition);
+          return;
+        }
       }
 
       setRoundNumber((currentRoundNumber) => currentRoundNumber + 1);
