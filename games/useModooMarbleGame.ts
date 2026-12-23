@@ -8,8 +8,8 @@ import {
 } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
-const MIN_CANVAS_HEIGHT = 360;
-const MIN_CANVAS_WIDTH = 640;
+const MIN_CANVAS_HEIGHT = 1;
+const MIN_CANVAS_WIDTH = 1;
 const MAX_DELTA_MS = 50;
 const DEFAULT_BEAT_DURATION_MS = 500;
 const GAUGE_CYCLE_MS = 1180;
@@ -50,7 +50,6 @@ type GameState = {
   lastTimestamp: number | null;
   result: (typeof SEGMENT_RESULTS)[number] | null;
   resultAtMs: number;
-  selectedSegmentIndex: number | null;
 };
 
 function dispatchClear() {
@@ -101,14 +100,12 @@ function isPointInRect(point: Point, rect: Rect) {
 }
 
 function getButtonRect(width: number, height: number) {
-  const buttonWidth = Math.min(width * 0.46, 360);
-  const buttonHeight = buttonWidth * 0.62;
-
+  const scale = Math.min(width / 370, height / 540, 2);
   return {
-    height: buttonHeight,
-    width: buttonWidth,
-    x: width * 0.5 - buttonWidth / 2,
-    y: height * 0.65 - buttonHeight / 2,
+    x: width / 2 - 82 * scale,
+    y: height * 0.59 - 72 * scale,
+    width: 164 * scale,
+    height: 141 * scale,
   } satisfies Rect;
 }
 
@@ -146,7 +143,6 @@ function createInitialState() {
     lastTimestamp: null,
     result: null,
     resultAtMs: 0,
-    selectedSegmentIndex: null,
   } satisfies GameState;
 }
 
@@ -193,211 +189,206 @@ function drawBackground(
   context.fillRect(0, 0, width, height);
 }
 
-function drawGaugeTrack(
-  context: CanvasRenderingContext2D,
-  centerX: number,
-  centerY: number,
-  radius: number,
-  activeProgress: number,
-  selectedSegmentIndex: number | null,
-) {
-  const startAngle = Math.PI + 0.04;
-  const endAngle = Math.PI * 2 - 0.04;
-  const fillEndAngle = startAngle + (endAngle - startAngle) * activeProgress;
-  const selectedProgress =
-    selectedSegmentIndex === null
-      ? null
-      : (selectedSegmentIndex + 1) / SEGMENT_RESULTS.length;
+function drawGauge(c: CanvasRenderingContext2D, state: GameState) {
+  const progress = getGaugeProgress(state.gaugeElapsedMs);
+  const active = state.isHolding || state.result !== null;
+  const index = getSegmentIndex(progress);
+  const angle = (value: number) => Math.PI * (1 + value);
+  const arc = (
+    radius: number,
+    thickness: number,
+    color: string,
+    from = 0,
+    to = 1,
+  ) => {
+    c.beginPath();
+    c.arc(0, 0, radius, angle(from), angle(to));
+    c.strokeStyle = color;
+    c.lineWidth = thickness;
+    c.stroke();
+  };
 
-  context.save();
-  context.lineCap = "round";
-  context.lineWidth = 21;
-  context.strokeStyle = "rgba(255, 255, 255, 0.24)";
-  context.beginPath();
-  context.arc(centerX, centerY, radius, startAngle, endAngle);
-  context.stroke();
-
-  if (activeProgress > 0) {
-    const gradient = context.createLinearGradient(
-      centerX - radius,
-      centerY,
-      centerX + radius,
-      centerY,
+  c.save();
+  c.shadowColor = "#160a31aa";
+  c.shadowBlur = 14;
+  c.shadowOffsetY = 5;
+  arc(134, 48, "#39203e");
+  c.shadowBlur = 0;
+  c.shadowOffsetY = 0;
+  arc(134, 43, "#ffe3a0");
+  arc(134, 38, "#211838");
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = "900 23px system-ui";
+  SEGMENT_RESULTS.forEach((value, i) => {
+    const target = value === 12;
+    const selected = active && index === i;
+    const mid = angle((i + 0.5) / SEGMENT_RESULTS.length);
+    const start = i / SEGMENT_RESULTS.length + 0.004;
+    const end = (i + 1) / SEGMENT_RESULTS.length - 0.004;
+    if (target) {
+      c.shadowColor = "#ffb700";
+      c.shadowBlur = selected ? 26 : 10;
+    }
+    arc(
+      134,
+      32,
+      target
+        ? selected
+          ? "#fff991"
+          : "#ffb52b"
+        : selected
+          ? "#bb64fe"
+          : "#483579",
+      start,
+      end,
     );
-
-    gradient.addColorStop(0, "#fb71c6");
-    gradient.addColorStop(0.55, "#d946ef");
-    gradient.addColorStop(1, "#8b5cf6");
-    context.shadowBlur = 22;
-    context.shadowColor = "rgba(232, 121, 249, 0.76)";
-    context.strokeStyle = gradient;
-    context.beginPath();
-    context.arc(centerX, centerY, radius, startAngle, fillEndAngle);
-    context.stroke();
-  }
-
-  if (selectedProgress !== null) {
-    const markerAngle = startAngle + (endAngle - startAngle) * selectedProgress;
-    const markerX = centerX + Math.cos(markerAngle) * radius;
-    const markerY = centerY + Math.sin(markerAngle) * radius;
-
-    context.shadowBlur = 24;
-    context.shadowColor = "rgba(255, 255, 255, 0.82)";
-    context.fillStyle = "#ffffff";
-    context.beginPath();
-    context.arc(markerX, markerY, 13, 0, Math.PI * 2);
-    context.fill();
-    context.shadowBlur = 0;
-    context.fillStyle = "#7c3aed";
-    context.beginPath();
-    context.arc(markerX, markerY, 6, 0, Math.PI * 2);
-    context.fill();
-  }
-
-  context.restore();
-}
-
-function drawResultZone(
-  context: CanvasRenderingContext2D,
-  centerX: number,
-  centerY: number,
-  radius: number,
-  activeProgress: number,
-  selectedSegmentIndex: number | null,
-) {
-  const startAngle = Math.PI + 0.04;
-  const endAngle = Math.PI * 2 - 0.04;
-  const finalStartAngle =
-    startAngle + (endAngle - startAngle) * (3 / SEGMENT_RESULTS.length);
-  const isInFinalZone = activeProgress >= 3 / SEGMENT_RESULTS.length;
-  const isFinalSelected = selectedSegmentIndex === 3;
-
-  context.save();
-  context.lineCap = "round";
-  context.lineWidth = isFinalSelected ? 7 : 5;
-  context.strokeStyle =
-    isInFinalZone || isFinalSelected
-      ? "rgba(255, 255, 255, 0.88)"
-      : "rgba(255, 255, 255, 0.34)";
-  context.beginPath();
-  context.arc(centerX, centerY, radius + 31, finalStartAngle, endAngle);
-  context.stroke();
-  context.restore();
-}
-
-function drawGauge(
-  context: CanvasRenderingContext2D,
-  state: GameState,
-  width: number,
-  height: number,
-) {
-  const centerX = width * 0.5;
-  const centerY = height * 0.64;
-  const radius = Math.min(width * 0.28, height * 0.31, 210);
-  const activeProgress =
-    state.result === null ? getGaugeProgress(state.gaugeElapsedMs) : 0;
-
-  context.save();
-  context.fillStyle = "rgba(22, 12, 42, 0.48)";
-  context.beginPath();
-  context.ellipse(centerX, centerY, radius + 46, radius * 0.52, 0, 0, Math.PI);
-  context.fill();
-  context.restore();
-
-  drawResultZone(
-    context,
-    centerX,
-    centerY,
-    radius,
-    activeProgress,
-    state.selectedSegmentIndex,
-  );
-  drawGaugeTrack(
-    context,
-    centerX,
-    centerY,
-    radius,
-    activeProgress,
-    state.selectedSegmentIndex,
-  );
+    c.shadowBlur = 0;
+    arc(148, 3, target ? "#fffac1" : "#9982cf", start, end);
+    c.fillStyle = target ? "#582500" : "#fff";
+    c.fillText(String(value), 134 * Math.cos(mid), 134 * Math.sin(mid) + 1);
+  });
+  arc(103, 9, "#2a153e");
+  if (progress > 0) arc(103, 5, "#58faff", 0, progress);
+  c.rotate(angle(progress));
+  c.fillStyle = "#fff";
+  c.strokeStyle = "#30194c";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(121, 0);
+  c.lineTo(95, -11);
+  c.lineTo(95, 11);
+  c.closePath();
+  c.stroke();
+  c.fill();
+  c.restore();
 }
 
 function drawButton(
-  context: CanvasRenderingContext2D,
-  images: Partial<Record<AssetKey, HTMLImageElement>>,
+  c: CanvasRenderingContext2D,
+  image: HTMLImageElement | undefined,
   state: GameState,
-  width: number,
-  height: number,
 ) {
-  const rect = getButtonRect(width, height);
-  const image = state.isHolding ? images.buttonPressed : images.buttonIdle;
-
-  context.save();
-  context.shadowBlur = state.isHolding ? 22 : 12;
-  context.shadowColor = state.isHolding
-    ? "rgba(216, 180, 254, 0.75)"
-    : "rgba(244, 114, 182, 0.45)";
-
+  c.save();
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.shadowColor = "#48114e99";
+  c.shadowBlur = 12;
   if (isImageReady(image)) {
-    context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
-  } else {
-    const gradient = context.createLinearGradient(
-      rect.x,
-      rect.y,
-      rect.x,
-      rect.y + rect.height,
+    // Crop the transparent margins so the visible button matches its hit area.
+    c.drawImage(
+      image,
+      image.naturalWidth * 0.24,
+      image.naturalHeight * 0.17,
+      image.naturalWidth * 0.52,
+      image.naturalHeight * 0.67,
+      -82,
+      -72,
+      164,
+      141,
     );
-
-    gradient.addColorStop(0, state.isHolding ? "#c026d3" : "#f472b6");
-    gradient.addColorStop(1, state.isHolding ? "#7c3aed" : "#a855f7");
-    context.fillStyle = gradient;
-    context.beginPath();
-    context.roundRect(rect.x, rect.y, rect.width, rect.height, 22);
-    context.fill();
-    context.fillStyle = "#ffffff";
-    context.font = `700 ${Math.max(18, rect.height * 0.22)}px sans-serif`;
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillText("ROLL", rect.x + rect.width / 2, rect.y + rect.height / 2);
+  } else {
+    c.fillStyle = "#e139be";
+    c.beginPath();
+    c.ellipse(0, 0, 80, 65, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "white";
+    c.font = "900 30px system-ui";
+    c.fillText("ROLL", 0, 0);
   }
-
-  context.restore();
+  c.shadowBlur = 0;
+  const ready =
+    state.isHolding &&
+    getSegmentIndex(getGaugeProgress(state.gaugeElapsedMs)) === 3;
+  c.fillStyle = ready ? "#ffdc54" : "#241538ed";
+  c.beginPath();
+  c.roundRect(-96, 73, 192, 36, 18);
+  c.fill();
+  c.font = "bold 17px system-ui";
+  c.fillStyle = ready ? "#412023" : "white";
+  c.fillText(
+    ready ? "지금 떼세요!" : state.isHolding ? "12에서 떼세요" : "꾹 누르세요",
+    0,
+    91,
+  );
+  c.restore();
 }
 
-function drawResultPopup(
-  context: CanvasRenderingContext2D,
-  state: GameState,
-  width: number,
-  height: number,
+const PIPS = [
+  [[0, 0]],
+  [
+    [-1, -1],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [0, 0],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [1, -1],
+    [0, 0],
+    [-1, 1],
+    [1, 1],
+  ],
+  [
+    [-1, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [1, 1],
+  ],
+] as const;
+
+function drawDiceResult(
+  c: CanvasRenderingContext2D,
+  result: number,
+  elapsed: number,
 ) {
-  if (state.result === null) {
-    return;
-  }
-
-  const elapsedMs = gameClock.now() - state.resultAtMs;
-  const popProgress = Math.min(elapsedMs / 180, 1);
-  const holdProgress = Math.min(elapsedMs / RESULT_POPUP_DELAY_MS, 1);
-  const radius = (48 + 18 * Math.sin(popProgress * Math.PI)) * popProgress;
-  const centerX = width * 0.5;
-  const centerY = height * 0.38 - holdProgress * 8;
-
-  context.save();
-  context.shadowBlur = 28;
-  context.shadowColor = "rgba(255, 255, 255, 0.65)";
-  context.fillStyle = "#ffffff";
-  context.beginPath();
-  context.arc(centerX, centerY, Math.max(radius, 28), 0, Math.PI * 2);
-  context.fill();
-  context.shadowBlur = 0;
-  context.strokeStyle = "rgba(168, 85, 247, 0.5)";
-  context.lineWidth = 5;
-  context.stroke();
-  context.fillStyle = "#111111";
-  context.font = `900 ${Math.max(32, radius * 0.72)}px sans-serif`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(String(state.result), centerX, centerY + 2);
-  context.restore();
+  const t = Math.min(1, elapsed / 190);
+  const bounce = Math.sin(t * Math.PI);
+  const success = result === 12;
+  c.save();
+  c.translate(0, -bounce * 24);
+  const left = Math.floor(result / 2);
+  [left, result - left].forEach((value, i) => {
+    c.save();
+    const side = i === 0 ? -1 : 1;
+    c.translate(side * 41, -4);
+    c.rotate(side * (0.13 + (1 - t) * Math.PI));
+    c.fillStyle = success ? "#bb620c" : "#513981";
+    c.beginPath();
+    c.roundRect(-35, -28, 70, 70, 14);
+    c.fill();
+    c.fillStyle = success ? "#ffdf61" : "#fff";
+    c.beginPath();
+    c.roundRect(-35, -35, 70, 70, 14);
+    c.fill();
+    c.fillStyle = success ? "#8c3404" : "#392058";
+    for (const [x, y] of PIPS[value - 1]) {
+      c.beginPath();
+      c.arc(x * 19, y * 19, 6, 0, 2 * Math.PI);
+      c.fill();
+    }
+    c.restore();
+  });
+  c.font = "900 52px system-ui";
+  c.textAlign = "center";
+  c.lineWidth = 9;
+  c.lineJoin = "round";
+  c.strokeStyle = "#321749";
+  c.strokeText(String(result), 0, 97);
+  c.fillStyle = success ? "#ffdf61" : "#fff";
+  c.fillText(String(result), 0, 97);
+  c.restore();
 }
 
 function drawScene(
@@ -408,9 +399,22 @@ function drawScene(
   height: number,
 ) {
   drawBackground(context, images.background, width, height);
-  drawGauge(context, state, width, height);
-  drawButton(context, images, state, width, height);
-  drawResultPopup(context, state, width, height);
+  const rect = getButtonRect(width, height);
+  const scale = rect.width / 164;
+  context.save();
+  context.translate(width / 2, rect.y + 72 * scale);
+  context.scale(scale, scale);
+  drawGauge(context, state);
+  if (state.result === null) {
+    drawButton(
+      context,
+      state.isHolding ? images.buttonPressed : images.buttonIdle,
+      state,
+    );
+  } else {
+    drawDiceResult(context, state.result, gameClock.now() - state.resultAtMs);
+  }
+  context.restore();
 }
 
 function playDiceRollSound() {
@@ -496,7 +500,6 @@ export function useModooMarbleGameCanvas() {
         isHolding: false,
         result,
         resultAtMs: gameClock.now(),
-        selectedSegmentIndex: segmentIndex,
       };
       playDiceRollSound();
       timeoutRef.current = gameClock.setTimeout(() => {
@@ -523,7 +526,6 @@ export function useModooMarbleGameCanvas() {
         ...state,
         gaugeElapsedMs: 0,
         isHolding: true,
-        selectedSegmentIndex: null,
       };
     };
 

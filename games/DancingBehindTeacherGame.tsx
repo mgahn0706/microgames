@@ -8,7 +8,6 @@ import {
 } from "@/games/useDancingBehindTeacherGame";
 
 const ASSET_BASE = "/games/dancing-behind-the-teacher";
-const BACKGROUND_SRC = `${ASSET_BASE}/images/background.png`;
 const CAUGHT_GAME_OVER_SRC = `${ASSET_BASE}/images/game-over.png`;
 const TIMEOUT_GAME_OVER_SRC = `${ASSET_BASE}/images/game-over-no-input.png`;
 const STUDENTS = [
@@ -101,8 +100,6 @@ export function DancingBehindTeacherGame({
   isActive: boolean;
   microgame: Microgame;
 }>) {
-  void microgame;
-
   const { danceProgress, failureReason, hasFailed, isDancing, teacherPose } =
     useDancingBehindTeacherGame({
       beatCount: microgame.beatCount,
@@ -120,7 +117,7 @@ export function DancingBehindTeacherGame({
           fill
           priority
           sizes="100vw"
-          src={BACKGROUND_SRC}
+          src={microgame.microscope.imageSrc}
           unoptimized
         />
 
@@ -209,14 +206,10 @@ export function DancingBehindTeacherGame({
                 : "bg-lime-400 shadow-[0_0_18px_rgba(132,204,22,0.68)]",
           ].join(" ")}
         />
-
       </div>
 
       {hasFailed && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-50 bg-black"
-        >
+        <div aria-hidden="true" className="fixed inset-0 z-50 bg-black">
           <Image
             alt=""
             className="object-contain"

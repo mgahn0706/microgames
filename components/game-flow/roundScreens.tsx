@@ -53,6 +53,11 @@ function CurrentFloorDisplay({
   );
 }
 
+// Start the server-rendered practice cards when the client round starts.
+function startInstructionMotion(stage: HTMLDivElement | null) {
+  if (stage) stage.dataset.started = "true";
+}
+
 export function InstructionRoundScreen({
   beatDurationMs,
   hideControlIndicator = false,
@@ -94,7 +99,7 @@ export function InstructionRoundScreen({
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 text-center">
-      <div className="instruction-form-stage">
+      <div className="instruction-form-stage" ref={startInstructionMotion}>
         {shouldShowFloor ? (
           <CurrentFloorDisplay
             beatDurationMs={beatDurationMs}

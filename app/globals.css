@@ -705,47 +705,30 @@ body {
 }
 
 @keyframes instruction-form-arrive {
-  0% {
-    opacity: 0;
-    transform: translateY(12px) scale(0.92);
-  }
-
-  62% {
-    opacity: 1;
-    transform: translateY(-4px) scale(1.025);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes instruction-photo-selected {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 12px rgb(103 232 249 / 0.45));
+  0%, 100% {
+    filter: drop-shadow(0 0 10px rgb(103 232 249 / 0.4));
   }
-
-  50% {
-    filter: drop-shadow(0 0 24px rgb(103 232 249 / 0.82));
+  12% {
+    filter: drop-shadow(0 0 26px rgb(103 232 249 / 0.9));
+  }
+  55% {
+    filter: drop-shadow(0 0 15px rgb(103 232 249 / 0.55));
   }
 }
 
 @keyframes instruction-selection-tile-selected {
-  0%,
-  100% {
-    box-shadow:
-      0 0 24px rgb(103 232 249 / 0.54),
-      inset 0 0 18px rgb(103 232 249 / 0.14);
-    filter: saturate(1.18);
+  0%, 100% {
+    box-shadow: 0 0 16px #67e8f96b, inset 0 0 12px #67e8f91f;
+    filter: saturate(1.08);
   }
-
-  50% {
-    box-shadow:
-      0 0 34px rgb(103 232 249 / 0.72),
-      inset 0 0 24px rgb(103 232 249 / 0.2);
-    filter: saturate(1.28);
+  12% {
+    box-shadow: 0 0 34px #67e8f9cc, inset 0 0 22px #67e8f947;
+    filter: saturate(1.32);
   }
 }
 
@@ -1096,8 +1079,6 @@ body {
 }
 
 .instruction-photo-card-grid-selected {
-  animation: instruction-selection-tile-selected
-    var(--game-rhythm-duration, 0.5s) ease-in-out infinite;
   border-radius: 0.375rem;
   height: var(--instruction-tile-height);
   left: calc(
@@ -1117,8 +1098,6 @@ body {
 }
 
 .instruction-photo-card-popup {
-  animation: instruction-photo-selected var(--game-rhythm-duration, 1.2s)
-    ease-in-out infinite;
   height: auto;
   left: 50%;
   opacity: 1;
@@ -1127,50 +1106,142 @@ body {
   width: min(78vw, 22rem);
 }
 
-@keyframes instruction-tile-lift {
-  0%, 46% { scale: 1; }
-  53% { scale: 0.96; }
-  66% { scale: 1.17; }
-  81% { scale: 1.08; }
-  100% { scale: 1.1; }
+.instruction-form-stage:not([data-started]),
+.instruction-form-stage:not([data-started]) :is(.instruction-idle-grid-card, .instruction-photo-card),
+.instruction-form-stage:not([data-started]) .instruction-photo-card::before,
+.instruction-form-stage:not([data-started]) .instruction-photo-card::after {
+  animation-play-state: paused;
+}
+
+@keyframes instruction-card-beat {
+  0%, 84%, 100% { scale: 1; }
+  30% { scale: var(--accent); }
+}
+
+@keyframes instruction-grid-recede {
+  to { opacity: 0.48; transform: scale(0.94); }
 }
 
 @keyframes instruction-selection-ripple {
   from { opacity: 0; transform: scale(0.98); }
-  18% { opacity: 0.95; }
-  to { opacity: 0; transform: scale(1.17); }
+  15% { opacity: 0.95; }
+  to { opacity: 0; transform: scale(1.21); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@keyframes instruction-rays {
+  0% { opacity: 0; transform: scale(0.88); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.28); }
+}
+
+@keyframes instruction-shine {
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
+}
+
+.instruction-form-stage {
+  --beat: var(--game-rhythm-duration, 500ms);
+  --reveal: min(300ms, calc(var(--beat) * 0.58));
+  animation-duration: min(320ms, calc(var(--beat) * 0.65));
+}
+
+.instruction-idle-grid-card {
+  animation: instruction-grid-recede var(--beat) ease-in var(--beat) forwards;
+}
+
+.instruction-photo-card-grid-selected {
+  --accent: 1.10;
+  animation:
+    instruction-selection-tile-selected var(--beat) ease-out infinite,
+    instruction-card-beat var(--beat) ease-in-out 2;
+}
+
+.instruction-photo-card-popup {
+  --accent: 1.035;
+  /* Pulse the image separately so the card stays centered during its flight. */
+  animation: instruction-photo-selected var(--beat) ease-out infinite;
+  height: calc(var(--instruction-grid-width) * 0.75 + 0.375rem + 0.5px);
+  transition-property: width, height, left, top, transform, padding;
+  transition-duration: var(--reveal);
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+.instruction-photo-card-popup > div {
+  animation: instruction-card-beat var(--beat) ease-in-out 2;
+}
+
+.instruction-photo-card-grid-selected::before,
+.instruction-photo-card-popup::after,
+.instruction-photo-card-grid-selected::after,
+.instruction-photo-card-popup::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.instruction-photo-card-grid-selected::before,
+.instruction-photo-card-popup::after {
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid #e5fdff;
+  box-shadow: 0 0 14px #67e8f9b3;
+  animation: instruction-selection-ripple var(--beat) ease-out var(--beat);
+}
+
+.instruction-photo-card-grid-selected::after,
+.instruction-photo-card-popup::before {
+  inset: -30%;
+  background:
+    repeating-conic-gradient(from 9deg, #fff 0deg 2deg, transparent 2deg 45deg),
+    repeating-conic-gradient(from 26deg, #67e8f9 0deg 1deg, transparent 1deg 22.5deg);
+  mask-image: radial-gradient(ellipse closest-side, transparent 80%, black 81% 91%, transparent 100%);
+  animation: instruction-rays calc(var(--beat) * 0.82) ease-out var(--beat);
+}
+
+.instruction-photo-card-popup::before,
+.instruction-photo-card-popup::after {
+  animation-delay: var(--beat);
+}
+
+.instruction-photo-card-popup > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 43%, #cffafe22 48%, #fff4 50%, transparent 56%) 120% 0 / 300% 100%;
+  animation: instruction-shine var(--beat) ease-out calc(var(--reveal) * 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instruction-form-stage {
+    --reveal: min(220ms, calc(var(--beat) * 0.6));
+    animation-name: instruction-selection-glow;
+  }
+
   .instruction-photo-card-grid-selected {
-    animation:
-      instruction-selection-tile-selected var(--game-rhythm-duration, 500ms)
-        ease-in-out infinite,
-      instruction-tile-lift calc(2 * var(--game-rhythm-duration, 500ms))
-        ease-in-out both;
+    --accent: 1.05;
   }
 
-  .instruction-photo-card-grid-selected::before,
-  .instruction-photo-card-popup::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    border: 2px solid #e5fdff;
-    box-shadow: 0 0 14px #67e8f9b3;
-    pointer-events: none;
-    opacity: 0;
+  .instruction-photo-card-popup {
+    --accent: 1.02;
+    transition-timing-function: ease-out;
   }
 
-  .instruction-photo-card-grid-selected::before {
-    animation: instruction-selection-ripple var(--game-rhythm-duration, 500ms)
-      ease-out var(--game-rhythm-duration, 500ms);
+  .instruction-photo-card-grid-selected::after,
+  .instruction-photo-card-popup::before {
+    animation-name: instruction-selection-flare;
   }
+}
 
-  .instruction-photo-card-popup::after {
-    animation: instruction-selection-ripple var(--game-rhythm-duration, 500ms)
-      ease-out 220ms;
-  }
+@keyframes instruction-selection-flare {
+  0%, 100% { opacity: 0; }
+  25% { opacity: 1; }
+}
+
+@keyframes instruction-selection-glow {
+  from { opacity: 0.72; }
+  30% { opacity: 1; }
 }
 
 @media (min-width: 640px) {

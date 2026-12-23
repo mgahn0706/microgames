@@ -3,6 +3,7 @@
 import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
+import { drawPixelText } from "@/lib/pixelText";
 import { drawCenteredText } from "@/lib/canvasUtils";
 
 const DEFAULT_BEAT_DURATION_MS = 500;
@@ -124,18 +125,45 @@ function drawCoverImage(
   );
 }
 
-function drawCoin(
+function reachedGoal(state: GameState) {
+  return state.collectedCoins >= state.targetCoins;
+}
+
+function drawCoinHud(
   context: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  x: number,
-  y: number,
-  isCollected: boolean,
+  state: GameState,
+  width: number,
+  height: number,
 ) {
-  const size = 42;
-
-  context.globalAlpha = isCollected ? 0.35 : 1;
-  context.drawImage(image, x - size / 2, y - size / 2, size, size);
-  context.globalAlpha = 1;
+  const pixel = Math.max(3, Math.round(Math.min(width / 200, height / 110)));
+  const count = String(state.collectedCoins).padStart(2, "0");
+  const target = String(state.targetCoins).padStart(2, "0");
+  const label = `×${count} / ${target}`;
+  const textWidth = (label.length * 6 - 7) * pixel;
+  const iconSize = pixel * 11;
+  const x = Math.round((width - textWidth - iconSize) / 2);
+  const y = Math.round(height * 0.1);
+  const bounce = Math.round(
+    pixel * Math.sin(Math.PI * Math.min(state.jumpAgeMs / 160, 1)),
+  );
+  context.drawImage(image, x, y - iconSize / 2 - bounce, iconSize, iconSize);
+  drawPixelText(
+    context,
+    label,
+    x + iconSize + pixel,
+    y + pixel,
+    pixel,
+    "#342037",
+  );
+  drawPixelText(
+    context,
+    label,
+    x + iconSize,
+    y,
+    pixel,
+    reachedGoal(state) ? "#ffe34f" : "#fff",
+  );
 }
 
 function drawQuestionBlock(
@@ -185,8 +213,8 @@ function drawScene(
   const jumpOffset =
     jumpProgress < 1 ? Math.sin(jumpProgress * Math.PI) * JUMP_HEIGHT : 0;
   const marioY = groundY - MARIO_HEIGHT - jumpOffset;
-  const progress = Math.min(Math.max(1 - state.jumpAgeMs / 440, 0), 1);
-  const activeCoinY = blockY - 18 - progress * 46;
+  const coinProgress = Math.min(state.jumpAgeMs / 440, 1);
+  const activeCoinY = blockY - 18 - Math.sin(coinProgress * Math.PI) * 46;
   const blockLift =
     state.jumpAgeMs < 180
       ? Math.sin((state.jumpAgeMs / 180) * Math.PI) * 10
@@ -194,56 +222,25 @@ function drawScene(
 
   drawCoverImage(context, images.background, width, height);
 
+  context.save();
+  context.imageSmoothingEnabled = false;
+  if (coinProgress < 1) {
+    const coinWidth = Math.max(
+      6,
+      42 * Math.abs(Math.cos(coinProgress * Math.PI * 2)),
+    );
+    context.drawImage(
+      images.coin,
+      width / 2 - coinWidth / 2,
+      activeCoinY - 21,
+      coinWidth,
+      42,
+    );
+  }
   drawQuestionBlock(context, images.block, blockX, blockY, blockLift);
   drawMario(context, images.mario, marioX, marioY);
-
-  Array.from({ length: state.targetCoins }, (_, index) => {
-    const startX = width / 2 - (state.targetCoins - 1) * 21;
-    drawCoin(
-      context,
-      images.coin,
-      startX + index * 42,
-      height * 0.27,
-      index < state.collectedCoins,
-    );
-  });
-
-  if (state.jumpAgeMs < 440) {
-    drawCoin(context, images.coin, width / 2, activeCoinY, false);
-  }
-
-  context.fillStyle = "#111827";
-  context.fillRect(width / 2 - 214, 20, 428, 118);
-  context.strokeStyle = "#ffffff";
-  context.lineWidth = 5;
-  context.strokeRect(width / 2 - 214, 20, 428, 118);
-  drawCenteredText(
-    context,
-    `목표 코인 ${state.targetCoins}개`,
-    width / 2,
-    56,
-    32,
-    "#facc15",
-  );
-  drawCenteredText(
-    context,
-    `${state.collectedCoins} / ${state.targetCoins}`,
-    width / 2,
-    104,
-    42,
-    state.collectedCoins === state.targetCoins ? "#86efac" : "#ffffff",
-  );
-
-  if (state.collectedCoins > state.targetCoins) {
-    drawCenteredText(
-      context,
-      "너무 많아요!",
-      width / 2,
-      height * 0.5,
-      44,
-      "#ef4444",
-    );
-  }
+  drawCoinHud(context, images.coin, state, width, height);
+  context.restore();
 }
 
 export function useSuperMarioCoinGameCanvas(gameBeatCount: number) {
@@ -336,9 +333,8 @@ export function useSuperMarioCoinGameCanvas(gameBeatCount: number) {
 
       if (
         !state.hasCleared &&
-        state.lastTimestamp !== null &&
         remainingMs <= SUCCESS_WINDOW_MS &&
-        state.collectedCoins === state.targetCoins
+        reachedGoal(state)
       ) {
         state.hasCleared = true;
         playAudio(coinAudioRef.current, MARIO_SOUND_EFFECT_VOLUME);

@@ -1,0 +1,217 @@
+.desk {
+  --size: min(90vw, 60vh, 540px);
+  --ink: #213451;
+  --cols: 4;
+  --desk: #236e68;
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  width: 100vw;
+  color: var(--ink);
+  background:
+    radial-gradient(#ffffff20 1.3px, transparent 1.6px) 0 0/20px 20px,
+    radial-gradient(ellipse at top, #ffffff20, transparent 80%),
+    var(--desk);
+}
+.desk.sudoku {
+  --size: min(90vw, 60dvh, 540px);
+  --cols: 9;
+  --desk: #424c90;
+}
+.page {
+  position: relative;
+  width: var(--size);
+  font-size: calc(var(--size) * 0.05);
+  background:
+    linear-gradient(#6883aa12 1px, transparent 1px),
+    linear-gradient(90deg, #6883aa12 1px, transparent 1px), #fffcf1;
+  background-size: 1em 1em;
+  padding: 1.45em 1.2em 1em;
+  border-radius: 0.7em;
+  box-shadow:
+    0 0.16em #e3daca,
+    0 0.32em #fff9e9,
+    0 0.52em #16305255,
+    0 1em 2em #10224444;
+  font-weight: 800;
+  text-align: center;
+}
+.page::before {
+  content: "";
+  position: absolute;
+  inset: -0.48em 10% auto;
+  height: 1.26em;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 38%,
+      #243852 38% 43%,
+      #708598 43% 51%,
+      #27394f 51% 62%,
+      transparent 62%
+    ),
+    radial-gradient(circle at 50% 76%, #172b42 22%, transparent 24%);
+  background-size: 12.5% 100%;
+  border-radius: 0.2em;
+}
+.page h2 {
+  font-size: 1.25em;
+  line-height: 1.25;
+  margin: 0 0 0.65em;
+  letter-spacing: -0.045em;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--cols), 1fr);
+  aspect-ratio: 1;
+  background: var(--ink);
+  gap: max(2px, 0.09em);
+  padding: max(3px, 0.14em);
+  border-radius: 0.45em;
+  overflow: hidden;
+}
+.board > div {
+  display: grid;
+  position: relative;
+  place-items: center;
+  background-color: white;
+  font-size: calc(10em / var(--cols));
+  line-height: 1;
+}
+.board .block {
+  background: repeating-linear-gradient(135deg, #364c65 0 2px, #30445e 2px 7px);
+}
+.board .answer {
+  background: #ffda58;
+  color: #663605;
+  box-shadow: inset 0 0 0 0.07em #ffad25;
+}
+.board [data-state="correct"] {
+  background: #70edb3;
+  color: #054531;
+  box-shadow: none;
+}
+.board [data-state="wrong"] {
+  background: #ff9586;
+  color: #80251c;
+  box-shadow: none;
+}
+.answer input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  text-align: center;
+  outline: none;
+  background: transparent;
+}
+.answer input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+.clues,
+.keys {
+  display: grid;
+  gap: 0.25em;
+  margin-top: 0.85em;
+}
+.clues {
+  grid-template-columns: 1fr 1fr;
+}
+.clues > div {
+  display: grid;
+  grid-template-columns: 2.9em repeat(4, 1fr);
+  align-items: center;
+  padding: 0.45em 0.25em;
+  border-radius: 0.45em;
+}
+.clues strong {
+  font-size: 0.72em;
+}
+.board .across,
+.across {
+  background: #d9edff;
+  color: #174e94;
+}
+.board .down,
+.down {
+  background: #ccf4e8;
+  color: #095f55;
+}
+.keys {
+  grid-template-columns: repeat(9, 1fr);
+}
+.keys button {
+  background: #4755a4;
+  color: white;
+  border-radius: 0.36em;
+  height: 2em;
+  box-shadow: 0 0.16em #283366;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.keys button:enabled:hover {
+  background: #6370c6;
+}
+.keys button:active {
+  transform: translateY(0.12em);
+}
+
+@media (max-height: 560px) and (min-aspect-ratio: 4/3) {
+  .desk:not(.sudoku) .page {
+    width: calc(var(--size) * 1.65);
+    display: grid;
+    grid-template-columns: 17em 1fr;
+    align-items: center;
+    column-gap: 1em;
+  }
+  .desk:not(.sudoku) .page h2 {
+    grid-column: span 2;
+    font-size: 1.55em;
+  }
+  .clues {
+    grid-template-columns: 1fr;
+    margin-top: 0;
+    font-size: 1.4em;
+    gap: 0.5em;
+  }
+}
+
+.desk.sudoku .board {
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
+  gap: 0;
+  position: relative;
+  padding: 0;
+  border: max(2px, 0.16em) solid var(--ink);
+  border-radius: 0.12em;
+}
+.desk.sudoku .board > div {
+  font:
+    bold 1.3em/1 Arial,
+    sans-serif;
+  box-shadow: inset -1px -1px #8795ad;
+}
+.board [data-highlight="line"] {
+  background-color: #edf4ff;
+}
+.board [data-highlight="box"]:not(.answer) {
+  background-color: #d3e5ff;
+}
+.desk.sudoku .board::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --line: max(1px, 0.055em);
+  --rule:
+    transparent calc(33.333% - var(--line)),
+    var(--ink) 0 calc(33.333% + var(--line)),
+    transparent 0 calc(66.667% - var(--line)),
+    var(--ink) 0 calc(66.667% + var(--line)), transparent 0;
+  background:
+    linear-gradient(to right, var(--rule)),
+    linear-gradient(to bottom, var(--rule));
+}

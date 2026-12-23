@@ -1,0 +1,131 @@
+.screen {
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100dvh;
+  background: #081733;
+  user-select: none;
+}
+.stage {
+  width: min(100vw, 160dvh);
+  aspect-ratio: 1.6;
+  display: grid;
+  grid-template-columns: 16% 68% 16%;
+  background: #101327;
+  container-type: inline-size;
+}
+.field {
+  display: grid;
+  place-items: center;
+  background:
+    repeating-conic-gradient(#fff2 0deg 8deg, transparent 8deg 20deg),
+    radial-gradient(circle, #fff 25%, #66e8ff 58%, #3773ef 100%);
+}
+.disc {
+  position: relative;
+  width: 82%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background: #0785fc;
+  box-shadow:
+    0 0 0 0.6cqw #0a1023,
+    0 0 0 1.65cqw #a4f7ff,
+    0 0 0 2.35cqw #0a1023,
+    0 1cqw 0 2.3cqw #174791;
+}
+.stage[data-active="true"] .disc {
+  cursor: grabbing;
+  box-shadow:
+    0 0 0 0.6cqw #101327,
+    0 0 0 1.65cqw #fff574,
+    0 0 0 2.35cqw #101327,
+    0 0 3cqw 2cqw #fff9;
+}
+.rotor,
+.hub,
+.guide {
+  position: absolute;
+  pointer-events: none;
+}
+.rotor {
+  inset: -6%;
+  will-change: transform;
+}
+.rotor img {
+  object-fit: fill;
+}
+.hub {
+  inset: 43%;
+  background: radial-gradient(
+    circle at 38% 30%,
+    white 0 8%,
+    #ff6087 10% 37%,
+    #ed0052 41% 65%,
+    #970038 69%
+  );
+  border-radius: 50%;
+  border: 0.65cqw solid white;
+  box-shadow: 0 0.45cqw #09194188;
+}
+.guide {
+  inset: 17%;
+  width: 66%;
+  filter: drop-shadow(0 0.3cqw 0.15cqw #10132788);
+}
+.meter {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.66cqw;
+  padding: 1.2cqw;
+}
+.meter div {
+  flex: 1;
+  border-radius: 0.65cqw;
+  overflow: hidden;
+  background: linear-gradient(#9099ac, #c6d0e0 15%, #a4b1c8);
+}
+.meter span {
+  display: block;
+  height: 100%;
+  transform-origin: bottom;
+  background-image: linear-gradient(#fff8, transparent 48%, #0002);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-beat="kick"] .disc {
+    animation: thump 180ms ease-out;
+  }
+  .stage[data-beat="snare"] .disc {
+    animation: snap 140ms ease-out;
+  }
+}
+.stage[data-beat="kick"] .meter span {
+  animation: flashWarm 180ms ease-out;
+}
+.stage[data-beat="snare"] .meter span {
+  animation: flashCool 140ms ease-out;
+}
+@keyframes thump {
+  from {
+    scale: calc(1 + 0.045 * var(--pulse));
+  }
+}
+@keyframes snap {
+  from {
+    scale: calc(1 - 0.025 * var(--pulse));
+    filter: brightness(calc(1 + 0.28 * var(--pulse)));
+  }
+}
+@keyframes flashWarm {
+  from {
+    filter: brightness(1.65);
+  }
+}
+@keyframes flashCool {
+  from {
+    filter: brightness(2) saturate(0.45);
+  }
+}

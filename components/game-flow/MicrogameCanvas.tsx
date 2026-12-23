@@ -291,7 +291,11 @@ function renderGameCanvas(
 
   if (microgame.canvas === "rhythmHeroSpinner") {
     return (
-      <RhythmHeroGame beatDurationMs={beatDurationMs} microgame={microgame} />
+      <RhythmHeroGame
+        beatDurationMs={beatDurationMs}
+        isActive={isActive}
+        microgame={microgame}
+      />
     );
   }
 
@@ -310,7 +314,7 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "minecraftMining") {
-    return <MinecraftMiningGame microgame={microgame} />;
+    return <MinecraftMiningGame beatDurationMs={beatDurationMs} />;
   }
 
   if (microgame.canvas === "miniMetroLine") {
@@ -531,7 +535,7 @@ function renderGameCanvas(
   }
 
   if (microgame.canvas === "sudokuMissingNumber") {
-    return <SudokuGame microgame={microgame} />;
+    return <SudokuGame />;
   }
 
   if (microgame.canvas === "suikaGame") {

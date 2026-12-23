@@ -1,14 +1,11 @@
 "use client";
 
-import type { Microgame } from "@/data/microgames";
 import { useMinecraftMiningGameCanvas } from "@/games/useMinecraftMiningGame";
 
 export function MinecraftMiningGame({
-  microgame,
-}: Readonly<{ microgame: Microgame }>) {
-  void microgame;
-
-  const canvasRef = useMinecraftMiningGameCanvas();
+  beatDurationMs,
+}: Readonly<{ beatDurationMs: number }>) {
+  const canvasRef = useMinecraftMiningGameCanvas(beatDurationMs);
 
   return (
     <canvas

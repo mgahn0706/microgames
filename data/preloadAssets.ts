@@ -554,7 +554,6 @@ export const ALL_GAME_PRELOAD_ASSETS = [
   "/games/pokemon-tcg-pocket/sounds/pokemon-card-pocket-bgm.mp3",
   "/games/rhythm-heaven/sounds/chorus-man-sing-basic.wav",
   "/games/rhythm-heaven/sounds/chorus-man-sing-stopped.wav",
-  "/games/rhythm-hero/images/background.webp",
   "/games/rhythm-hero/images/spinner.webp",
   "/games/rhythm-hero/sounds/rhythm-hero-bgm.mp3",
   "/games/rhythm-hero/sounds/spinning-sound.mp3",

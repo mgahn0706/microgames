@@ -119,37 +119,39 @@ function createInitialKeyState() {
   } satisfies KeyState;
 }
 
+const INITIAL_FLIES = [
+  {
+    hitFlashMs: 0,
+    hp: 1,
+    id: "black-left",
+    isRed: false,
+    point: { x: 575, y: 320 },
+    seed: 0.7,
+  },
+  {
+    hitFlashMs: 0,
+    hp: 1,
+    id: "black-right",
+    isRed: false,
+    point: { x: 1110, y: 610 },
+    seed: 2.1,
+  },
+  {
+    hitFlashMs: 0,
+    hp: 2,
+    id: "red",
+    isRed: true,
+    point: { x: 1185, y: 300 },
+    seed: 4.5,
+  },
+] as const satisfies readonly Fly[];
+
 function createInitialState() {
   return {
     direction: "right",
     elapsedMs: 0,
     fireCooldownMs: 0,
-    flies: [
-      {
-        hitFlashMs: 0,
-        hp: 1,
-        id: "black-left",
-        isRed: false,
-        point: { x: 575, y: 320 },
-        seed: 0.7,
-      },
-      {
-        hitFlashMs: 0,
-        hp: 1,
-        id: "black-right",
-        isRed: false,
-        point: { x: 1110, y: 610 },
-        seed: 2.1,
-      },
-      {
-        hitFlashMs: 0,
-        hp: 2,
-        id: "red",
-        isRed: true,
-        point: { x: 1185, y: 300 },
-        seed: 4.5,
-      },
-    ],
+    flies: INITIAL_FLIES.map((fly) => ({ ...fly })),
     hasCleared: false,
     hitEffects: [],
     lastTimestamp: null,
@@ -608,33 +610,51 @@ function drawHitEffects(
   });
 }
 
-function drawCounter(
+function drawFlyMarks(
   context: CanvasRenderingContext2D,
-  remaining: number,
+  images: Partial<Record<AssetKey, HTMLImageElement>>,
+  flies: readonly Fly[],
   layout: RoomLayout,
 ) {
-  const x = layout.x + layout.width - 112 * layout.scale;
-  const y = layout.y + 82 * layout.scale;
-
   context.save();
-  context.fillStyle = "rgba(20, 10, 8, 0.78)";
-  context.strokeStyle = "#7f1d1d";
-  context.lineWidth = 3 * layout.scale;
-  context.beginPath();
-  context.roundRect(
-    x - 76 * layout.scale,
-    y - 32 * layout.scale,
-    152 * layout.scale,
-    64 * layout.scale,
-    10 * layout.scale,
+  context.translate(
+    layout.x + layout.width - 185 * layout.scale,
+    layout.y + 64 * layout.scale,
   );
-  context.fill();
-  context.stroke();
-  context.fillStyle = "#fecaca";
-  context.font = `900 ${28 * layout.scale}px Arial, Helvetica, sans-serif`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(`FLY ${remaining}`, x, y + 1 * layout.scale);
+  context.scale(layout.scale, layout.scale);
+  context.imageSmoothingEnabled = false;
+  INITIAL_FLIES.forEach(({ id, isRed }, index) => {
+    const alive = flies.some((fly) => fly.id === id);
+    const image = isRed ? images.redFly : images.fly;
+    context.save();
+    context.translate((index + 1 - INITIAL_FLIES.length) * 80, 0);
+    context.globalAlpha = alive ? 1 : 0.35;
+    context.shadowColor = "#ffdfad";
+    context.shadowBlur = alive ? 6 * layout.scale : 0;
+    if (isImageReady(image)) {
+      context.drawImage(image, -34, -28, 68, 56);
+    } else {
+      context.fillStyle = isRed ? "#e23232" : "#171313";
+      context.beginPath();
+      context.arc(0, 0, 18, 0, Math.PI * 2);
+      context.fill();
+    }
+    if (!alive) {
+      context.globalAlpha = 1;
+      context.beginPath();
+      context.moveTo(-26, 26);
+      context.lineTo(23, -30);
+      context.moveTo(-21, -24);
+      context.lineTo(25, 21);
+      context.lineWidth = 12;
+      context.strokeStyle = "#3a0907";
+      context.stroke();
+      context.lineWidth = 6;
+      context.strokeStyle = "#ff5942";
+      context.stroke();
+    }
+    context.restore();
+  });
   context.restore();
 }
 
@@ -792,7 +812,7 @@ export function useBindingOfIsaacGameCanvas({
       );
       drawHitEffects(context, state.hitEffects, layout);
       drawPlayer(context, imagesRef.current, state, layout);
-      drawCounter(context, state.flies.length, layout);
+      drawFlyMarks(context, imagesRef.current, state.flies, layout);
 
       frameRef.current = gameClock.requestAnimationFrame(render);
     };

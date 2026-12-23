@@ -439,27 +439,41 @@ function drawSparkles(
   });
 }
 
-function drawCounter(
+function drawCoinScore(
   context: CanvasRenderingContext2D,
-  count: number,
+  image: HTMLImageElement | undefined,
+  state: GameState,
   width: number,
+  height: number,
 ) {
-  const x = width - 138;
-  const y = 52;
-
+  const scale = Math.max(0.65, Math.min(width / 1120, height / 630, 1.6));
+  const age = state.sparkles.at(-1)?.ageMs ?? SPARKLE_DURATION_MS;
+  const pulse = Math.max(0, 1 - age / 160);
+  const size = 48 + 10 * pulse;
   context.save();
-  context.fillStyle = "rgba(3, 7, 18, 0.68)";
-  context.strokeStyle = "rgba(250, 204, 21, 0.92)";
-  context.lineWidth = 3;
-  context.beginPath();
-  context.roundRect(x - 92, y - 30, 184, 60, 12);
-  context.fill();
-  context.stroke();
-  context.fillStyle = "#fde68a";
-  context.font = "900 28px Arial, Helvetica, sans-serif";
-  context.textAlign = "center";
+  context.scale(scale, scale);
+  context.translate(52, 53);
+  if (isImageReady(image)) {
+    context.drawImage(image, -size / 2, -size / 2, size, size);
+  }
+  context.textAlign = "right";
   context.textBaseline = "middle";
-  context.fillText(`${count}/${COIN_COUNT_TO_CLEAR}`, x, y + 1);
+  context.lineJoin = "round";
+  context.lineWidth = 6;
+  context.strokeStyle = "#04182e";
+  context.font = "italic 900 42px Arial, sans-serif";
+  const score = String(state.collectedCount).padStart(2, "0");
+  context.strokeText(score, 84, 1);
+  context.fillStyle = pulse > 0.5 ? "#fff9bb" : "#68efff";
+  context.shadowColor = "#10cfff";
+  context.shadowBlur = 4 + 8 * pulse;
+  context.fillText(score, 84, 1);
+  context.shadowBlur = 0;
+  context.font = "italic 900 28px Arial, sans-serif";
+  const goal = `/ ${COIN_COUNT_TO_CLEAR}`;
+  context.strokeText(goal, 140, 6);
+  context.fillStyle = "#e1f4ff";
+  context.fillText(goal, 140, 6);
   context.restore();
 }
 
@@ -692,7 +706,7 @@ export function useGogunbuntuGameCanvas({
       });
       drawSparkles(context, state.sparkles);
       drawPlayer(context, imagesRef.current, backgroundLayout, groundY, state);
-      drawCounter(context, state.collectedCount, width);
+      drawCoinScore(context, imagesRef.current.coin, state, width, height);
 
       frameRef.current = gameClock.requestAnimationFrame(render);
     };

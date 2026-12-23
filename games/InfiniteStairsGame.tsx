@@ -17,17 +17,10 @@ const STAIR_ASPECT_RATIO = 222 / 424;
 const STAIR_WIDTH_PERCENT = 9.2;
 const STAIR_HEIGHT_PERCENT =
   STAIR_WIDTH_PERCENT * BACKGROUND_ASPECT_RATIO * STAIR_ASPECT_RATIO;
-const BASE_TILE = { left: 46, top: 73 } as const;
-const PLAYER_IDLE_WIDTH_CLASS = "w-[clamp(7.6rem,18vmin,13rem)]";
-const PLAYER_RUNNING_WIDTH_CLASS = "w-[clamp(7.8rem,19vmin,13.5rem)]";
+const BASE_TILE = { left: 46, top: 81 } as const;
+// The idle sprite has 98 transparent rows below the soles.
+const IDLE_FOOT_OFFSET = (1438 / 1536) * 100;
 
-type PositionedStep = Readonly<{
-  direction: InfiniteStairsDirection;
-  centerX: number;
-  centerY: number;
-  left: number;
-  top: number;
-}>;
 type StairTile = Readonly<{
   direction: InfiniteStairsDirection;
   left: number;
@@ -36,13 +29,13 @@ type StairTile = Readonly<{
 
 function getStepPositions(
   sequence: readonly InfiniteStairsDirection[],
-): readonly PositionedStep[] {
+): readonly StairTile[] {
   const startTile = {
     direction: "right",
     left: BASE_TILE.left,
     top: BASE_TILE.top,
   } satisfies StairTile;
-  const tiles = sequence.reduce<StairTile[]>(
+  return sequence.reduce<StairTile[]>(
     (tilePositions, direction) => {
       const previousTile = tilePositions[tilePositions.length - 1] ?? startTile;
       const left =
@@ -54,33 +47,6 @@ function getStepPositions(
     },
     [startTile],
   );
-
-  return tiles.map((tile) => ({
-    direction: tile.direction,
-    centerX: tile.left + STAIR_WIDTH_PERCENT / 2,
-    centerY: tile.top + STAIR_HEIGHT_PERCENT / 2,
-    left: tile.left,
-    top: tile.top,
-  }));
-}
-
-function getPlayerPosition(
-  positions: readonly PositionedStep[],
-  progress: number,
-) {
-  const position = positions[progress] ?? positions[positions.length - 1];
-
-  if (!position) {
-    return {
-      x: BASE_TILE.left + STAIR_WIDTH_PERCENT / 2,
-      y: BASE_TILE.top + STAIR_HEIGHT_PERCENT / 2,
-    };
-  }
-
-  return {
-    x: position.centerX,
-    y: position.centerY,
-  };
 }
 
 export function InfiniteStairsGame({
@@ -88,11 +54,10 @@ export function InfiniteStairsGame({
 }: Readonly<{ microgame: Microgame }>) {
   const { failed, progress, sequence, stepKey } = useInfiniteStairsGame();
   const positions = getStepPositions(sequence);
-  const playerPosition = getPlayerPosition(positions, progress);
-  const playerDirection = positions[progress]?.direction ?? "right";
+  const currentStep = positions[progress] ?? positions[0];
   const isIdle = failed || progress === 0;
   const playerSrc = isIdle ? IDLE_PLAYER_SRC : GOING_UP_PLAYER_SRC;
-  const playerScaleX = !isIdle && playerDirection === "right" ? -1 : 1;
+  const playerScaleX = !isIdle && currentStep.direction === "right" ? -1 : 1;
 
   return (
     <div
@@ -148,10 +113,12 @@ export function InfiniteStairsGame({
         })}
 
         <div
-          className="absolute z-20 -translate-x-1/2 -translate-y-[98%] transition-[left,top] duration-120 ease-out"
+          className="absolute z-20 -translate-x-1/2 transition-[left,top] duration-120 ease-out"
           style={{
-            left: `${playerPosition.x}%`,
-            top: `${playerPosition.y}%`,
+            left: `${currentStep.left + STAIR_WIDTH_PERCENT / 2}%`,
+            top: `${currentStep.top}%`,
+            width: isIdle ? "10.8%" : "11.2%",
+            transform: `translateY(-${isIdle ? IDLE_FOOT_OFFSET : 100}%)`,
           }}
         >
           {failed ? (
@@ -162,18 +129,16 @@ export function InfiniteStairsGame({
           <div
             className={[
               "relative",
-              isIdle
-                ? `aspect-[1024/1536] ${PLAYER_IDLE_WIDTH_CLASS}`
-                : `aspect-[788/1120] ${PLAYER_RUNNING_WIDTH_CLASS}`,
+              isIdle ? "aspect-[1024/1536]" : "aspect-[788/1120]",
             ].join(" ")}
             key={failed ? "failed" : stepKey}
             style={{ transform: `scaleX(${playerScaleX})` }}
           >
             <div
               className={[
-                "absolute inset-0 transition-transform duration-100",
+                "absolute inset-0 origin-bottom",
                 !failed && stepKey > 0
-                  ? "animate-[infinite-stairs-step_140ms_ease-out]"
+                  ? "animate-[infinite-stairs-step_120ms_ease-out]"
                   : "",
               ].join(" ")}
             >
@@ -193,7 +158,8 @@ export function InfiniteStairsGame({
 
         <style>{`
           @keyframes infinite-stairs-step {
-            0% { transform: translateY(8%) scale(0.96); }
+            0% { transform: scale(0.96); }
+            45% { transform: translateY(-5%); }
             100% { transform: translateY(0) scale(1); }
           }
         `}</style>

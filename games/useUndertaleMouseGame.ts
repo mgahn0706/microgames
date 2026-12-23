@@ -4,7 +4,7 @@ import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef, type RefObject } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
-import { drawCenteredText } from "@/lib/canvasUtils";
+import { drawPixelText } from "@/lib/pixelText";
 
 const DEFAULT_BEAT_DURATION_MS = 500;
 const MIN_CANVAS_HEIGHT = 360;
@@ -193,18 +193,17 @@ function drawUndertaleUi(
   context.lineWidth = 5;
   context.strokeRect(box.x, box.y, box.width, box.height);
 
-  context.fillStyle = "#ffffff";
-  context.font = "700 22px Arial, Helvetica, sans-serif";
-  context.textAlign = "left";
-  context.textBaseline = "middle";
-  context.fillText("CHARA", box.x, box.y + box.height + 38);
-  context.fillText("LV 19", box.x + 125, box.y + box.height + 38);
+  const statusY = box.y + box.height + 38;
+  const gap = Math.min(28, (box.width - 87 - 78 - 116 - 150) / 3);
+  const levelX = box.x + 87 + gap;
+  const barX = Math.round(levelX + 78 + gap);
+  drawPixelText(context, "CHARA", box.x, statusY);
+  drawPixelText(context, "LV 19", levelX, statusY);
   context.fillStyle = "#ffff00";
-  context.fillRect(box.x + 220, box.y + box.height + 27, 116, 22);
+  context.fillRect(barX, Math.round(statusY) - 11, 116, 22);
   context.fillStyle = "#ff0000";
-  context.fillRect(box.x + 284, box.y + box.height + 27, 52, 22);
-  context.fillStyle = "#ffffff";
-  context.fillText("KR 64 / 92", box.x + 355, box.y + box.height + 38);
+  context.fillRect(barX + 64, Math.round(statusY) - 11, 52, 22);
+  drawPixelText(context, "KR 64 / 92", barX + 116 + gap, statusY);
 }
 
 export function useUndertaleMouseGameCanvas(
@@ -314,12 +313,12 @@ export function useUndertaleMouseGameCanvas(
       drawUndertaleUi(context, canvasWidth, canvasHeight, box);
 
       if (!images) {
-        drawCenteredText(
+        drawPixelText(
           context,
           "LOADING",
-          canvasWidth / 2,
+          canvasWidth / 2 - 82,
           canvasHeight / 2,
-          32,
+          4,
         );
         animationFrame = gameClock.requestAnimationFrame(render);
         return;

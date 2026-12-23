@@ -1,5 +1,6 @@
 "use client";
 
+import { RHYTHM_DURATION_MS } from "@/hooks/useSynchronizedRhythm";
 import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
@@ -11,7 +12,6 @@ const DIG_TICK_INTERVAL_MS = 180;
 const MIN_CANVAS_HEIGHT = 360;
 const MIN_CANVAS_WIDTH = 640;
 const ORE_SIZE = 132;
-const MAX_DELTA_MS = 50;
 const MINECRAFT_DIG_SOUND_EFFECTS = {
   complete: "minecraftDig2",
   start: "minecraftDig1",
@@ -40,11 +40,10 @@ type Ore = Point & {
 };
 
 type GameState = {
-  digSoundAccumulatorMs: number;
+  miningStartedAt: number;
   hasCleared: boolean;
   hasFailed: boolean;
   heldOreIndex: number | null;
-  lastTimestamp: number | null;
   ores: Ore[];
 };
 
@@ -129,11 +128,10 @@ function createInitialState(width: number, height: number) {
   ] satisfies OreType[]);
 
   return {
-    digSoundAccumulatorMs: 0,
+    miningStartedAt: 0,
     hasCleared: false,
     hasFailed: false,
     heldOreIndex: null,
-    lastTimestamp: null,
     ores: ORE_POSITION_RATIOS.map((position, index) => ({
       progressMs: 0,
       type: oreTypes[index],
@@ -357,7 +355,7 @@ function drawScene(
   }
 }
 
-export function useMinecraftMiningGameCanvas() {
+export function useMinecraftMiningGameCanvas(beatDurationMs: number) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Partial<Record<AssetKey, HTMLImageElement>>>({});
   const stateRef = useRef<GameState>(
@@ -412,7 +410,7 @@ export function useMinecraftMiningGameCanvas() {
     const handlePointerDown = (event: PointerEvent) => {
       const state = stateRef.current;
 
-      if (state.hasCleared || state.hasFailed) {
+      if (state.hasCleared || state.hasFailed || state.heldOreIndex !== null) {
         return;
       }
 
@@ -427,7 +425,7 @@ export function useMinecraftMiningGameCanvas() {
 
       event.preventDefault();
       state.heldOreIndex = oreIndex;
-      state.digSoundAccumulatorMs = 0;
+      state.miningStartedAt = gameClock.now();
       playMineSoundEffect(MINECRAFT_DIG_SOUND_EFFECTS.start);
     };
 
@@ -438,18 +436,12 @@ export function useMinecraftMiningGameCanvas() {
         state.ores[state.heldOreIndex].progressMs = 0;
       }
 
-      state.digSoundAccumulatorMs = 0;
       state.heldOreIndex = null;
     };
 
-    const render = (timestamp: number) => {
+    const speedScale = RHYTHM_DURATION_MS / beatDurationMs;
+    const render = () => {
       const state = stateRef.current;
-      const deltaMs =
-        state.lastTimestamp === null
-          ? 0
-          : Math.min(timestamp - state.lastTimestamp, MAX_DELTA_MS);
-
-      state.lastTimestamp = timestamp;
 
       if (
         state.heldOreIndex !== null &&
@@ -458,11 +450,13 @@ export function useMinecraftMiningGameCanvas() {
       ) {
         const ore = state.ores[state.heldOreIndex];
 
-        ore.progressMs += deltaMs;
-        state.digSoundAccumulatorMs += deltaMs;
+        const previousTick = Math.floor(ore.progressMs / DIG_TICK_INTERVAL_MS);
+        ore.progressMs = (gameClock.now() - state.miningStartedAt) * speedScale;
 
-        if (state.digSoundAccumulatorMs >= DIG_TICK_INTERVAL_MS) {
-          state.digSoundAccumulatorMs %= DIG_TICK_INTERVAL_MS;
+        if (
+          ore.progressMs < MINE_DURATION_MS &&
+          Math.floor(ore.progressMs / DIG_TICK_INTERVAL_MS) > previousTick
+        ) {
           playMineSoundEffect(MINECRAFT_DIG_SOUND_EFFECTS.start);
         }
 
@@ -475,7 +469,6 @@ export function useMinecraftMiningGameCanvas() {
           } else {
             state.hasFailed = true;
           }
-          state.digSoundAccumulatorMs = 0;
           state.heldOreIndex = null;
         }
       }
@@ -502,7 +495,7 @@ export function useMinecraftMiningGameCanvas() {
       window.removeEventListener("pointerup", stopMining);
       window.removeEventListener("pointercancel", stopMining);
     };
-  }, []);
+  }, [beatDurationMs]);
 
   return canvasRef;
 }

@@ -699,7 +699,7 @@ export const MICROGAMES = [
     beatCount: 12,
     canvas: "sudokuMissingNumber",
     microscope: {
-      imageAlt: "빈칸이 있는 3×3 숫자 퍼즐",
+      imageAlt: "빈칸이 하나 있는 9×9 스도쿠",
       imageSrc: "/games/sudoku/images/thumbnail.svg",
     },
     control: "numberKeys",

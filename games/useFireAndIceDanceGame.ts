@@ -11,6 +11,7 @@ const BACKGROUND_IMAGE_SRC =
   "/games/a-dance-of-fire-and-ice/images/background.webp";
 const COUNTDOWN_BEATS = 2;
 const REQUIRED_STEPS = 1;
+const HIT_PULSE_BEATS = 0.58;
 const HIT_WINDOW_BEATS = 0.2;
 const PIVOT_TRANSITION_BEATS = 0.18;
 const MAX_DELTA_MS = 50;
@@ -319,56 +320,34 @@ function drawBeatIndicator(
   context.restore();
 }
 
-function getCueText(state: GameState, elapsedBeats: number) {
-  if (state.hasFailed) {
-    return "MISS";
-  }
+function drawTimingHint(
+  context: CanvasRenderingContext2D,
+  state: GameState,
+  width: number,
+  height: number,
+  elapsedBeats: number,
+) {
+  const early = state.feedback === "early";
+  const missed = early || state.feedback === "late";
+  const label = missed ? (early ? "빠름" : "느림") : "스페이스";
+  const size = Math.min(20, height * 0.04);
 
-  if (state.hasCleared) {
-    return "ON BEAT!";
-  }
-
-  if (elapsedBeats < 1) {
-    return "READY";
-  }
-
-  if (elapsedBeats < COUNTDOWN_BEATS) {
-    return "GO!";
-  }
-
-  if (state.feedback === "early") {
-    return "빠름";
-  }
-
-  if (state.feedback === "late") {
-    return "느림";
-  }
-
-  if (state.feedback === "great") {
-    return "좋아!";
-  }
-
-  return "SPACE";
-}
-
-function getCueColor(state: GameState, elapsedBeats: number) {
-  if (state.hasFailed) {
-    return "#fb7185";
-  }
-
-  if (state.hasCleared || state.feedback === "great") {
-    return "#fef08a";
-  }
-
-  if (state.feedback === "early") {
-    return "#7dd3fc";
-  }
-
-  if (state.feedback === "late") {
-    return "#fda4af";
-  }
-
-  return elapsedBeats < COUNTDOWN_BEATS ? "#ffffff" : "#e9d5ff";
+  context.save();
+  context.translate(width / 2, height * 0.83);
+  context.globalAlpha = elapsedBeats < COUNTDOWN_BEATS ? 0.55 : 1;
+  context.beginPath();
+  context.roundRect(-size * 3, -size, size * 6, size * 2, size * 0.45);
+  context.fillStyle = "rgba(15, 12, 36, 0.78)";
+  context.fill();
+  context.strokeStyle = "rgba(255,255,255,0.42)";
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = `bold ${size}px sans-serif`;
+  context.fillStyle = missed ? (early ? "#7dd3fc" : "#fda4af") : "#ffffff";
+  context.fillText(label, 0, 0);
+  context.restore();
 }
 
 function drawScene(
@@ -412,27 +391,26 @@ function drawScene(
   drawOrb(context, orbPoints.blue, "#1687ff", ORB_RADIUS, beatPulse);
   drawBeatIndicator(context, width, height, beatPulse);
 
-  const cueText = getCueText(state, elapsedBeats);
-  const cueY = height * 0.22;
-
-  context.save();
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `900 ${Math.min(66, width * 0.075)}px Arial, sans-serif`;
-  context.fillStyle = getCueColor(state, elapsedBeats);
-  context.shadowBlur = 28;
-  context.shadowColor = context.fillStyle;
-  context.fillText(cueText, width / 2, cueY);
-
-  context.shadowBlur = 0;
-  context.font = `800 ${Math.min(24, width * 0.029)}px Arial, sans-serif`;
-  context.fillStyle = "rgba(255, 255, 255, 0.82)";
-  context.fillText(
-    `${state.hitCount} / ${REQUIRED_STEPS}`,
-    width / 2,
-    cueY + Math.min(72, height * 0.11),
-  );
-  context.restore();
+  if (state.feedback === "great") {
+    const pulse = state.feedbackMs / (beatDurationMs * HIT_PULSE_BEATS);
+    const landing = points[state.hitCount];
+    context.save();
+    context.globalAlpha = pulse;
+    context.strokeStyle = "#ffffff";
+    context.lineWidth = 4 * pulse;
+    context.beginPath();
+    context.arc(
+      landing.x,
+      landing.y,
+      ORB_RADIUS * (1 + 2 * easeOutCubic(1 - pulse)),
+      0,
+      Math.PI * 2,
+    );
+    context.stroke();
+    context.restore();
+  } else if (!state.hasCleared && !state.hasFailed) {
+    drawTimingHint(context, state, width, height, elapsedBeats);
+  }
 }
 
 function failGame(state: GameState) {
@@ -535,7 +513,7 @@ export function useFireAndIceDanceGameCanvas(
       }
 
       state.feedback = "great";
-      state.feedbackMs = beatDurationMs * 0.58;
+      state.feedbackMs = beatDurationMs * HIT_PULSE_BEATS;
       state.lastHitBeat = targetBeat;
       state.pivotTransitionFrom = getOrbPoints(
         getTrackPoints(canvasWidth, canvasHeight),

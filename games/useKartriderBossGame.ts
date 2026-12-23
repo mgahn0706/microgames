@@ -3,7 +3,6 @@
 import { gameClock } from "@/lib/gameClock";
 import { useEffect, useRef } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
-import { drawCenteredText } from "@/lib/canvasUtils";
 
 const DEFAULT_BEAT_DURATION_MS = 500;
 const MIN_CANVAS_HEIGHT = 360;
@@ -439,7 +438,11 @@ function updateDrivingState(
 }
 
 function getTrackLayout(width: number, height: number): TrackLayout {
-  const scale = Math.max(width / MAP_WIDTH, height / MAP_HEIGHT);
+  const scale = Math.min(
+    Math.max(width / MAP_WIDTH, height / MAP_HEIGHT),
+    width / (MAP_WIDTH * 0.64),
+    height / (MAP_HEIGHT * 0.8),
+  );
   const trackWidth = MAP_WIDTH * scale;
   const trackHeight = MAP_HEIGHT * scale;
 
@@ -478,42 +481,6 @@ function drawFallbackTrack(
     context.lineTo(checkpoint.x * MAP_WIDTH, checkpoint.y * MAP_HEIGHT);
   });
   context.stroke();
-  context.restore();
-}
-
-function drawCheckpoint(
-  context: CanvasRenderingContext2D,
-  state: GameState,
-  layout: TrackLayout,
-) {
-  const checkpoint = CHECKPOINTS[state.nextCheckpointIndex];
-
-  if (!checkpoint || state.hasCleared) {
-    return;
-  }
-
-  const checkpointCanvas = mapToCanvas(toMapPoint(checkpoint), layout);
-  const radius = CHECKPOINT_RADIUS * layout.scale;
-
-  context.save();
-  context.globalAlpha = 0.9;
-  context.strokeStyle = "#facc15";
-  context.lineWidth = Math.max(4, radius * 0.12);
-  context.setLineDash([radius * 0.42, radius * 0.22]);
-  context.beginPath();
-  context.arc(checkpointCanvas.x, checkpointCanvas.y, radius, 0, Math.PI * 2);
-  context.stroke();
-  context.setLineDash([]);
-  context.fillStyle = "rgba(250, 204, 21, 0.2)";
-  context.beginPath();
-  context.arc(
-    checkpointCanvas.x,
-    checkpointCanvas.y,
-    radius * 0.72,
-    0,
-    Math.PI * 2,
-  );
-  context.fill();
   context.restore();
 }
 
@@ -561,127 +528,85 @@ function drawCollisionEffect(
   state: GameState,
   layout: TrackLayout,
 ) {
-  if (state.collisionEffectSeconds <= 0) {
-    return;
-  }
-
-  const effectRatio = state.collisionEffectSeconds / COLLISION_EFFECT_SECONDS;
-  const progress = 1 - effectRatio;
-  const effectPoint = mapToCanvas(
+  if (state.collisionEffectSeconds <= 0) return;
+  const ratio = state.collisionEffectSeconds / COLLISION_EFFECT_SECONDS;
+  const point = mapToCanvas(
     { x: state.collisionEffectX, y: state.collisionEffectY },
     layout,
   );
-  const radius = 10 + progress * 22;
-
   context.save();
-  context.globalAlpha = effectRatio;
-  context.strokeStyle = "#facc15";
-  context.lineWidth = 3;
-  context.beginPath();
-  context.arc(effectPoint.x, effectPoint.y, radius, 0, Math.PI * 2);
-  context.stroke();
-  context.fillStyle = "#f97316";
-  context.font = "900 22px Arial, Helvetica, sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText("쿵!", effectPoint.x, effectPoint.y - 22 - progress * 12);
-  context.restore();
-}
-
-function drawLapTwoBanner(
-  context: CanvasRenderingContext2D,
-  state: GameState,
-  width: number,
-  height: number,
-) {
-  if (state.lapTwoBannerSeconds <= 0) {
-    return;
+  context.translate(point.x, point.y);
+  context.scale(layout.scale, layout.scale);
+  context.globalAlpha = ratio;
+  for (let i = 0; i < 9; i++) {
+    context.rotate((Math.PI * 2) / 9);
+    context.fillStyle = i % 2 ? "#fffbe2" : "#ff9233";
+    context.fillRect(17 + (1 - ratio) * (i % 2 ? 30 : 48), -2, 16 * ratio, 4);
   }
-
-  const effectRatio = state.lapTwoBannerSeconds / LAP_TWO_BANNER_SECONDS;
-  const scale = 0.9 + (1 - effectRatio) * 0.16;
-
-  context.save();
-  context.globalAlpha = Math.min(effectRatio * 1.35, 1);
-  context.translate(width / 2, height * 0.24);
-  context.scale(scale, scale);
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `900 ${Math.min(68, width * 0.07)}px Arial, Helvetica, sans-serif`;
-  context.lineWidth = 8;
-  context.strokeStyle = "rgba(124, 45, 18, 0.95)";
-  context.strokeText("LAP 2", 0, 0);
-  context.fillStyle = "#fb923c";
-  context.shadowColor = "rgba(251, 146, 60, 0.9)";
-  context.shadowBlur = 24;
-  context.fillText("LAP 2", 0, 0);
   context.restore();
 }
 
-function drawFinalLapBanner(
+function drawRaceHud(
   context: CanvasRenderingContext2D,
   state: GameState,
-  width: number,
-  height: number,
+  layout: TrackLayout,
 ) {
-  if (state.finalLapBannerSeconds <= 0) {
-    return;
+  const lap = Math.min(state.lapCount + 1, TOTAL_LAPS);
+  const centiseconds = Math.floor(state.elapsedMs / 10);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const time = `${pad(Math.floor(centiseconds / 6000))}:${pad(Math.floor(centiseconds / 100) % 60)}.${pad(centiseconds % 100)}`;
+  const banner = state.hasCleared
+    ? "FINISH"
+    : state.finalLapBannerSeconds > 0
+      ? "FINAL LAP"
+      : state.lapTwoBannerSeconds > 0
+        ? "LAP 2"
+        : "";
+  context.save();
+  context.translate(
+    layout.x + layout.width * 0.5,
+    layout.y + layout.height * 0.46,
+  );
+  context.scale(layout.scale, layout.scale);
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.lineJoin = "round";
+  const label = (
+    value: string,
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+  ) => {
+    context.font = `italic 1000 ${size}px Arial, sans-serif`;
+    context.strokeStyle = "#10213a";
+    context.lineWidth = size * 0.16;
+    context.strokeText(value, x, y + 3);
+    context.strokeText(value, x, y);
+    context.fillStyle = color;
+    context.fillText(value, x, y);
+  };
+  if (banner) {
+    label(banner, 0, -28, 76, "#ffdb51");
+  } else {
+    label("LAP", -85, -22, 46, "#85eeff");
+    label(String(lap), 20, -36, 92, "#ffdd50");
+    label(`/ ${TOTAL_LAPS}`, 101, -21, 46, "#ffffff");
   }
-
-  const effectRatio = state.finalLapBannerSeconds / FINAL_LAP_BANNER_SECONDS;
-  const scale = 0.92 + (1 - effectRatio) * 0.18;
-
   context.save();
-  context.globalAlpha = Math.min(effectRatio * 1.35, 1);
-  context.translate(width / 2, height * 0.24);
-  context.scale(scale, scale);
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `900 ${Math.min(72, width * 0.075)}px Arial, Helvetica, sans-serif`;
-  context.lineWidth = 8;
-  context.strokeStyle = "rgba(88, 28, 135, 0.95)";
-  context.strokeText("FINAL LAP", 0, 0);
-  context.fillStyle = "#f9a8d4";
-  context.shadowColor = "rgba(244, 114, 182, 0.92)";
-  context.shadowBlur = 26;
-  context.fillText("FINAL LAP", 0, 0);
+  context.transform(1, 0, -0.2, 1, 0, 0);
+  context.fillStyle = "#10213aec";
+  context.fillRect(-141, 30, 300, 56);
+  context.fillStyle = "#48dcff";
+  context.fillRect(-141, 30, 8, 56);
+  context.fillRect(-156, 30, 8, 56);
   context.restore();
-}
-
-function drawHud(
-  context: CanvasRenderingContext2D,
-  state: GameState,
-  width: number,
-) {
-  const progress =
-    (state.lapCount + state.nextCheckpointIndex / CHECKPOINTS.length) /
-    TOTAL_LAPS;
-  const progressWidth = Math.min(320, width * 0.34);
-  const progressX = width - progressWidth - 28;
-  const progressY = 34;
-  const lapLabel = `${Math.min(state.lapCount + 1, TOTAL_LAPS)}/${TOTAL_LAPS} LAP`;
-
-  drawCenteredText(context, "완주해라!", width / 2, 54, 38, "#f8fafc");
-
-  context.save();
-  context.fillStyle = "rgba(2, 6, 23, 0.78)";
-  context.fillRect(progressX, progressY - 32, progressWidth, 26);
-  context.strokeStyle = "rgba(255, 255, 255, 0.62)";
-  context.lineWidth = 2;
-  context.strokeRect(progressX, progressY - 32, progressWidth, 26);
-  context.fillStyle = "#fde68a";
-  context.font = "900 18px Arial, Helvetica, sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(lapLabel, progressX + progressWidth / 2, progressY - 19);
-
-  context.fillStyle = "rgba(2, 6, 23, 0.72)";
-  context.fillRect(progressX, progressY, progressWidth, 20);
-  context.fillStyle = "#22d3ee";
-  context.fillRect(progressX, progressY, progressWidth * progress, 20);
-  context.strokeStyle = "rgba(255, 255, 255, 0.62)";
-  context.lineWidth = 2;
-  context.strokeRect(progressX, progressY, progressWidth, 20);
+  context.fillStyle = "#a3efff";
+  context.font = "italic bold 24px Arial, sans-serif";
+  context.fillText("TIME", -91, 58);
+  context.fillStyle = "white";
+  context.font = "bold 37px monospace";
+  context.fillText(time, 38, 59);
   context.restore();
 }
 
@@ -695,6 +620,8 @@ function drawScene(
   const layout = getTrackLayout(width, height);
 
   context.save();
+  context.fillStyle = "#10213a";
+  context.fillRect(0, 0, width, height);
 
   if (images.track?.complete && images.track.naturalWidth > 0) {
     context.drawImage(
@@ -709,18 +636,9 @@ function drawScene(
   }
 
   context.restore();
-  drawCheckpoint(context, state, layout);
+  drawRaceHud(context, state, layout);
   drawKart(context, images.kart, state, layout);
   drawCollisionEffect(context, state, layout);
-  drawLapTwoBanner(context, state, width, height);
-  drawFinalLapBanner(context, state, width, height);
-
-  if (state.hasCleared) {
-    context.fillStyle = "rgba(34, 197, 94, 0.16)";
-    context.fillRect(0, 0, width, height);
-  }
-
-  drawHud(context, state, width);
 }
 
 export function useKartriderBossGameCanvas() {
@@ -740,14 +658,14 @@ export function useKartriderBossGameCanvas() {
 
       if (assetKey === "track") {
         image.onload = () => {
-          trackMaskRef.current = createTrackMask(image);
+          trackMaskRef.current ??= createTrackMask(image);
         };
       }
 
       image.src = KARTRIDER_ASSETS[assetKey];
 
       if (assetKey === "track" && image.complete && image.naturalWidth > 0) {
-        trackMaskRef.current = createTrackMask(image);
+        trackMaskRef.current ??= createTrackMask(image);
       }
 
       return {
