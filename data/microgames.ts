@@ -52,6 +52,7 @@ export type MicrogameCanvas =
   | "fireAndIceDance"
   | "fireBoyWaterGirl"
   | "flickingGame"
+  | "hammerClimb"
   | "flappyBird"
   | "helixJump"
   | "fruitNinja"
@@ -73,6 +74,7 @@ export type MicrogameCanvas =
   | "minecraftMining"
   | "minesweeperMineClick"
   | "modooMarble"
+  | "knifeHit"
   | "nanaimoBulletHell"
   | "nintendogsPet"
   | "pacMan"
@@ -1266,6 +1268,20 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 12,
+    canvas: "hammerClimb",
+    microscope: {
+      imageAlt: "망치를 든 항아리 등반가",
+      imageSrc: "/games/getting-over-it/images/ref_image.png",
+    },
+    control: "mouseMovement",
+    id: "getting-over-it",
+    startPrompt: "턱을 올라라!",
+    title: "항아리 게임",
+    type: "normal",
+  },
+
+  {
     beatCount: 10,
     canvas: "helixJump",
     microscope: {
@@ -1332,6 +1348,20 @@ export const MICROGAMES = [
     id: "fire-boy-water-girl-escape",
     startPrompt: "건너가라!",
     title: "Fire Boy and Water Girl",
+    type: "normal",
+  },
+
+  {
+    beatCount: 10,
+    canvas: "knifeHit",
+    microscope: {
+      imageAlt: "Knife Hit의 빨간 손잡이 칼",
+      imageSrc: "/games/knife-hit/images/knife.png",
+    },
+    control: "space",
+    id: "knife-hit",
+    startPrompt: "칼 3개를 꽂아라!",
+    title: "Knife Hit",
     type: "normal",
   },
 

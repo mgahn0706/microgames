@@ -164,7 +164,7 @@ export function MicroscopePanel() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-1 min-[540px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 lg:auto-rows-[max(28px,calc((100cqh_-_56px)/15))]">
+          <div className="grid grid-cols-2 gap-1 min-[540px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-10 lg:auto-rows-[max(44px,calc((100cqh_-_36px)/10))]">
             {games.map((game) => (
               <Link
                 key={game.id}
@@ -172,11 +172,11 @@ export function MicroscopePanel() {
                 href={`/microscope/${game.id}?speed=${multiplier}`}
                 title={`${game.title} · ${getMicrogameFormInstruction(game).title}`}
                 prefetch={false}
-                className={`group relative flex min-w-0 items-center gap-1.5 rounded-md border bg-gradient-to-b px-1 py-1 sm:gap-2 transition hover:border-cyan-300 hover:bg-cyan-400/10 focus-visible:outline-2 focus-visible:outline-cyan-200 motion-safe:hover:-translate-y-0.5  ${game.type === "boss" ? "border-amber-300/40 from-amber-300/10 to-amber-800/5" : "border-white/10 from-slate-700/50 to-slate-800/30"}`}
+                className={`group relative flex min-w-0 items-center gap-1.5 rounded-md border bg-gradient-to-b px-1 py-1 lg:min-h-0 lg:max-xl:px-0.5 lg:gap-1 lg:py-0 xl:gap-1.5 transition hover:border-cyan-300 hover:bg-cyan-400/10 focus-visible:outline-2 focus-visible:outline-cyan-200 motion-safe:hover:-translate-y-0.5  ${game.type === "boss" ? "border-amber-300/40 from-amber-300/10 to-amber-800/5" : "border-white/10 from-slate-700/50 to-slate-800/30"}`}
               >
                 <Image
                   alt=""
-                  className="size-8 shrink-0 rounded bg-slate-950 object-cover ring-1 ring-white/15 lg:size-[clamp(22px,calc((100cqh_-_56px)/15_-_8px),48px)]"
+                  className="size-8 shrink-0 rounded bg-slate-950 object-cover ring-1 ring-white/15 lg:size-[clamp(23px,min(2.4cqw,7cqh),48px)]"
                   height={64}
                   width={64}
                   sizes="48px"
@@ -188,10 +188,10 @@ export function MicroscopePanel() {
                   </span>
                 )}
                 <div className="min-w-0">
-                  <h2 className="break-keep text-xs font-bold leading-[1.1] group-hover:text-cyan-100 xl:text-[13px]">
+                  <h2 className="break-keep text-xs font-bold leading-[1.15] wrap-normal group-hover:text-cyan-100 lg:line-clamp-4 lg:text-balance lg:text-[clamp(11px,1cqw,14px)] lg:tracking-tight lg:leading-[1.05] xl:leading-[1.12]">
                     {game.title}
                   </h2>
-                  <span className="mt-1 hidden rounded-full bg-cyan-300/10 px-2 text-[10px] text-cyan-200 lg:[@media(min-height:1150px)]:inline-block">
+                  <span className="mt-1 hidden text-[10px] text-cyan-200 [@media(min-height:1150px)_and_(min-width:1280px)]:block">
                     {getMicrogameFormInstruction(game).title}
                   </span>
                 </div>

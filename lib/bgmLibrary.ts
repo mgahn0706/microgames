@@ -128,6 +128,11 @@ export type SoundEffectTrack =
   | "stackNote4"
   | "badgeRub"
   | "badgeShine"
+  | "knifeThrow"
+  | "knifeWood"
+  | "knifeClash"
+  | "hammerGrip"
+  | "potLanding"
   | "catMarioJump"
   | "donkeyKongJump"
   | "cookieRunJump"
@@ -326,6 +331,11 @@ const SOUND_EFFECT_TRACK_PATHS = {
   stackNote4: "/games/stack/sounds/note4.mp3",
   badgeRub: "/games/pokemon-dp/sounds/rub.wav",
   badgeShine: "/games/pokemon-dp/sounds/shine.wav",
+  knifeThrow: "/games/knife-hit/sounds/throw.wav",
+  knifeWood: "/games/knife-hit/sounds/wood.wav",
+  knifeClash: "/games/knife-hit/sounds/clash.wav",
+  hammerGrip: "/games/getting-over-it/sounds/player.wav",
+  potLanding: "/games/getting-over-it/sounds/pot.wav",
   catMarioJump:
     "/games/cat-mario/sounds/3-08. SFX jump (Jump SFX - Super Mario Bros.).mp3",
   donkeyKongJump: "/games/donkey-kong/sounds/jump.wav",

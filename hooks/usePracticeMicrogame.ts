@@ -9,7 +9,10 @@ import { BEAR_REVEAL_MS } from "@/games/useMinigameExGame";
 import { BOMB_EXPLOSION_MS } from "@/games/useWariowareTouchedGame";
 import { SUDDEN_DEATH_ANIMATION_MS } from "@/games/useSurviveMolaMolaGame";
 import type { InstructionStep } from "@/hooks/useBeatGameRound";
-import { useMicrogameInput } from "@/hooks/useMicrogameInput";
+import {
+  canResolveTimeout,
+  useMicrogameInput,
+} from "@/hooks/useMicrogameInput";
 import {
   bgmLibrary,
   type SoundEffectTrack,
@@ -192,6 +195,7 @@ export function usePracticeMicrogame(
         return;
       }
 
+      if (!canResolveTimeout()) return;
       timeoutFailureResultTimer = gameClock.setTimeout(() => {
         timeoutFailureResultTimer = null;
         showResult(hasClearedRef.current ? "success" : "failure");

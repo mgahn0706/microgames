@@ -1,0 +1,53 @@
+@media (prefers-reduced-motion: no-preference) {
+  .kick {
+    transform-origin: 240px 211px;
+    animation: recoil 180ms ease-out;
+  }
+  .flash {
+    animation: spark 115ms ease-out both;
+  }
+  .chip {
+    animation: scatter 290ms ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash,
+  .chip {
+    display: none;
+  }
+}
+@keyframes recoil {
+  0% {
+    transform: translateY(-11px) scale(1.05, 0.93);
+  }
+  40% {
+    transform: translateY(4px) scale(0.98, 1.035);
+  }
+  70% {
+    transform: translateY(-2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes spark {
+  from {
+    transform: scale(0.45);
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes scatter {
+  from {
+    transform: translateX(8px);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(114px) rotate(240deg) scale(0.35);
+    opacity: 0;
+  }
+}

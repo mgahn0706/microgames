@@ -1,5 +1,6 @@
 "use client";
 
+import { canResolveTimeout } from "@/hooks/useMicrogameInput";
 import type { Microgame } from "@/data/microgames";
 import {
   getRoundSpeedLevel,
@@ -230,6 +231,8 @@ export function useBeatGameRound({
           return;
         }
 
+        if (!canResolveTimeout()) return;
+
         if (currentGameTimeoutDelayMs > 0) {
           timeoutFailureResultTimer = gameClock.setTimeout(() => {
             timeoutFailureResultTimer = null;
@@ -429,6 +432,10 @@ export function useBeatGameRound({
       phaseBeatCount,
       phaseLabel,
       recordFailure: () => {
+        if (microgame.canvas === "knifeHit") {
+          showResult("failure");
+          return;
+        }
         setFailureFeedbackRound(roundNumber);
       },
       recordSuccess: () => {
@@ -454,6 +461,7 @@ export function useBeatGameRound({
       phaseLabel,
       roundNumber,
       roundResult,
+      showResult,
       speedLevel,
     ],
   );

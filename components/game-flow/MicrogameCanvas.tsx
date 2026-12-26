@@ -92,6 +92,8 @@ import { UndertaleMouseGame } from "@/games/UndertaleMouseGame";
 import { WariowareTouchedGame } from "@/games/WariowareTouchedGame";
 import { WiiSportsGame } from "@/games/WiiSportsGame";
 import { WordleBossGame } from "@/games/WordleBossGame";
+import { KnifeHitGame } from "@/games/KnifeHitGame";
+import { HammerClimbGame } from "@/games/HammerClimbGame";
 import { PhantomHourglassGame } from "@/games/PhantomHourglassGame";
 import { ZeldaCircleDrawGame } from "@/games/ZeldaCircleDrawGame";
 import { ZeldaOcarinaGame } from "@/games/ZeldaOcarinaGame";
@@ -109,6 +111,9 @@ function renderGameCanvas(
   isActive: boolean,
   beatsLeft: number,
 ) {
+  if (microgame.canvas === "hammerClimb")
+    return <HammerClimbGame isActive={isActive} />;
+
   if (microgame.canvas === "angryBirdLaunch") {
     return <AngryBirdGame microgame={microgame} />;
   }
@@ -354,6 +359,10 @@ function renderGameCanvas(
 
   if (microgame.canvas === "modooMarble") {
     return <ModooMarbleGame microgame={microgame} />;
+  }
+
+  if (microgame.canvas === "knifeHit") {
+    return <KnifeHitGame isActive={isActive} beatDurationMs={beatDurationMs} />;
   }
 
   if (microgame.canvas === "nanaimoBulletHell") {

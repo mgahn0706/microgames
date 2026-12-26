@@ -382,7 +382,7 @@ export function MainScreen({
       <div
         className={`border shadow-[0_0_32px_rgba(103,232,249,0.18)] ${
           homeView === "microscope"
-            ? "fixed inset-x-2 top-20 bottom-3 mx-auto max-w-[1500px] overflow-hidden rounded-xl border-cyan-200/25 bg-[#080f22]/95 sm:inset-x-5"
+            ? "fixed inset-x-2 top-20 bottom-3 mx-auto max-w-[1840px] overflow-hidden rounded-xl border-cyan-200/25 bg-[#080f22]/95 sm:inset-x-5"
             : "mt-16 rounded-lg border-cyan-100/70 bg-black/55 p-6 backdrop-blur-sm sm:p-8"
         } ${isStarting ? "main-screen-exit-up" : ""}`}
       >

@@ -130,7 +130,7 @@ export function usePhantomHourglassGame(isActive: boolean) {
   function extend(p: Point) {
     const current = stroke.current;
     const mask = water.current;
-    if (!current || !mask) return false;
+    if (!current || !mask) return;
     const contact = trace(mask, current.tip, p);
     const points: Point[] = [];
     if (contact.x !== current.tip.x || contact.y !== current.tip.y)
@@ -156,9 +156,21 @@ export function usePhantomHourglassGame(isActive: boolean) {
       }
     }
     const tip = points.at(-1) ?? contact;
+    // The route can reach the harbor even when the pen is over land.
+    const arrival = points.findIndex((point) => near(point, port));
+    if (arrival !== -1) {
+      stroke.current = null;
+      setRoute((previous) => [
+        ...previous,
+        ...points.slice(0, arrival + 1),
+        port,
+      ]);
+      setCleared(true);
+      window.dispatchEvent(new CustomEvent(MICROGAME_CLEAR_EVENT));
+      return;
+    }
     stroke.current = { id: current.id, tip, pen: p };
     if (points.length) setRoute((previous) => [...previous, ...points]);
-    return tip === p;
   }
   function begin(event: PenEvent) {
     if (
@@ -186,20 +198,12 @@ export function usePhantomHourglassGame(isActive: boolean) {
   function finish(event: PenEvent) {
     if (stroke.current?.id !== event.pointerId) return;
     const p = point(event);
-    const arrived =
-      isActive &&
-      event.type === "pointerup" &&
-      near(p, port) &&
-      extend(p) &&
-      extend(port);
-    stroke.current = null;
+    if (isActive && event.type === "pointerup") extend(p);
     setPen(event.pointerType === "mouse" ? p : null);
-    if (!arrived) {
+    if (stroke.current) {
+      stroke.current = null;
       setRoute([]);
-      return;
     }
-    setCleared(true);
-    window.dispatchEvent(new CustomEvent(MICROGAME_CLEAR_EVENT));
   }
   return {
     port,

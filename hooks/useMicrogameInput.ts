@@ -5,6 +5,14 @@ import { useCallback, useEffect, useRef } from "react";
 export const MICROGAME_CLEAR_EVENT = "microgame-clear";
 export const MICROGAME_FAILURE_EVENT = "microgame-failure";
 
+// A game playing a terminal animation can take responsibility for its result.
+export const MICROGAME_TIMEOUT_EVENT = "microgame-timeout";
+export function canResolveTimeout() {
+  return window.dispatchEvent(
+    new Event(MICROGAME_TIMEOUT_EVENT, { cancelable: true }),
+  );
+}
+
 type UseMicrogameInputParams = Readonly<{
   isActive: boolean;
   onClear: () => void;
