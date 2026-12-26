@@ -8,6 +8,14 @@ export const FORM_GUIDE_ASSETS = new Set(
 );
 
 export const ALL_GAME_PRELOAD_ASSETS = [
+  "/games/agar-io/images/icon.svg",
+  "/games/phantom-hourglass/images/map.png",
+  "/games/phantom-hourglass/images/pen.png",
+  "/games/phantom-hourglass/sounds/01. Title.mp3",
+  "/games/run!/images/icon.svg",
+  "/games/run!/images/sprites.png",
+  "/games/run!/sounds/645_04 (main theme).mp3",
+  "/games/slither-io/images/icon.svg",
   "/games/pac-man/images/sheet.png",
   "/games/pac-man/sounds/intro.mp3",
   "/games/pac-man/sounds/dot.mp3",

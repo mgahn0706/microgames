@@ -6,6 +6,7 @@ export type Round = {
   step: (beats: number, direction: number) => void;
   turn?: (code: string) => void;
   place?: () => void;
+  hover?: (point: Point) => void;
   grab?: (point: Point) => boolean;
   drop?: (point: Point | null) => void;
   stroke?: (from: Point, to: Point) => void;

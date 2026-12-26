@@ -41,6 +41,14 @@ export const FORM_INSTRUCTIONS = [
     title: "마우스 클릭",
   },
   {
+    alt: "Mouse movement control form",
+    control: "mouseMovement",
+    description: "버튼을 누르지 않고 마우스를 움직여 목표를 지나가세요.",
+    imageSrc: "/games/forms/images/mouse-movement-display.webp",
+    thumbnailSrc: "/games/forms/images/mouse-movement-thumb.webp",
+    title: "마우스 움직이기",
+  },
+  {
     alt: "Mouse drag control form",
     control: "mouseDrag",
     description: "마우스를 누른 채 움직이거나 유지해 목표를 완료하세요.",

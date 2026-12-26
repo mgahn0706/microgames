@@ -994,18 +994,18 @@ body {
 .instruction-form-stage {
   --instruction-grid-gap: 0.12rem;
   --instruction-grid-inset: 0.12rem;
-  --instruction-grid-width: min(78vw, 22rem);
+  --instruction-grid-width: min(78vw, 100dvh, 22rem);
   --instruction-tile-width: calc(
     (
-        var(--instruction-grid-width) - var(--instruction-grid-inset) * 2 -
-          var(--instruction-grid-gap) * 3
+        var(--instruction-grid-width) - 2px - var(--instruction-grid-inset) * 2 -
+          var(--instruction-grid-gap) * (var(--instruction-columns) - 1)
       ) /
-      4
+      var(--instruction-columns)
   );
   --instruction-tile-height: calc(var(--instruction-tile-width) * 0.75);
   --instruction-grid-height: calc(
-    var(--instruction-grid-inset) * 2 + var(--instruction-tile-height) * 2 +
-      var(--instruction-grid-gap)
+    var(--instruction-grid-inset) * 2 + var(--instruction-tile-height) * var(--instruction-rows) +
+      var(--instruction-grid-gap) * (var(--instruction-rows) - 1) + 2px
   );
   animation: instruction-form-arrive 420ms cubic-bezier(0.2, 0.72, 0.24, 1) both;
   display: grid;
@@ -1045,8 +1045,8 @@ body {
 .instruction-selection-grid {
   display: grid;
   gap: var(--instruction-grid-gap);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, var(--instruction-tile-height));
+  grid-template-columns: repeat(var(--instruction-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--instruction-rows), var(--instruction-tile-height));
   inset: var(--instruction-grid-inset);
   position: absolute;
 }
@@ -1082,13 +1082,13 @@ body {
   border-radius: 0.375rem;
   height: var(--instruction-tile-height);
   left: calc(
-    50% - var(--instruction-grid-width) / 2 + var(--instruction-grid-inset) +
+    50% - var(--instruction-grid-width) / 2 + 1px + var(--instruction-grid-inset) +
       var(--instruction-selected-column) *
       (var(--instruction-tile-width) + var(--instruction-grid-gap))
   );
   opacity: 1;
   top: calc(
-    50% - var(--instruction-grid-height) / 2 + var(--instruction-grid-inset) +
+    50% - var(--instruction-grid-height) / 2 + 1px + var(--instruction-grid-inset) +
       var(--instruction-selected-row) *
       (var(--instruction-tile-height) + var(--instruction-grid-gap))
   );
@@ -1103,7 +1103,7 @@ body {
   opacity: 1;
   top: 50%;
   transform: translate(-50%, -50%) scale(1);
-  width: min(78vw, 22rem);
+  width: min(78vw, 100dvh, 22rem);
 }
 
 .instruction-form-stage:not([data-started]),

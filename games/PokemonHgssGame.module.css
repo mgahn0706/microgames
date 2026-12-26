@@ -70,6 +70,7 @@
   filter: brightness(1.14) drop-shadow(0 1cqw 0.6cqw #241302aa);
 }
 .tile:disabled {
+  pointer-events: none;
   animation: lock 340ms ease-out;
 }
 @keyframes lock {
@@ -117,17 +118,4 @@
 }
 .undo:enabled:active {
   translate: -50% 0.4cqw;
-}
-.tile[data-rotate="true"]:not([data-held="true"])::after {
-  content: "↻";
-  position: absolute;
-  top: 0;
-  right: 0;
-  color: #fff7ca;
-  background: #653611;
-  border: 0.25cqw solid #ffdb73;
-  border-radius: 50%;
-  font: bold 3.3cqw/1.2 sans-serif;
-  width: 4cqw;
-  pointer-events: none;
 }

@@ -2,7 +2,7 @@
 
 import { gameClock } from "@/lib/gameClock";
 import { useCallback, useRef, useState } from "react";
-import type { PointerEvent, RefObject } from "react";
+import type { PointerEvent } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
 export type StarBit = Readonly<{
@@ -18,7 +18,7 @@ export type GalaxyCursorPosition = Readonly<{
   y: number;
 }>;
 
-const DRAGGED_SOUND_SRC =
+const COLLECT_SOUND_SRC =
   "/games/super-mario-galaxy/sounds/star-bits-dragged.mp3";
 const SUCCESS_SOUND_SRC =
   "/games/super-mario-galaxy/sounds/star-bits-dragged-successfully.mp3";
@@ -104,128 +104,47 @@ function getDistanceFromPointer(
   return Math.hypot(pointerX - bitX, pointerY - bitY);
 }
 
-export function useSuperMarioGalaxyGame(): Readonly<{
-  bits: readonly StarBit[];
-  collectedBitIds: readonly string[];
-  containerRef: RefObject<HTMLDivElement | null>;
-  handlePointerCancel: () => void;
-  handlePointerDown: (event: PointerEvent<HTMLDivElement>) => void;
-  handlePointerEnter: (event: PointerEvent<HTMLDivElement>) => void;
-  handlePointerLeave: () => void;
-  handlePointerMove: (event: PointerEvent<HTMLDivElement>) => void;
-  handlePointerUp: () => void;
-  pointerPosition: GalaxyCursorPosition | null;
-}> {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const hasClearedRef = useRef(false);
-  const isDraggingRef = useRef(false);
+export function useSuperMarioGalaxyGame() {
   const [bits] = useState(createStarBits);
+  const collected = useRef<readonly string[]>([]);
   const [collectedBitIds, setCollectedBitIds] = useState<readonly string[]>([]);
   const [pointerPosition, setPointerPosition] =
     useState<GalaxyCursorPosition | null>(null);
 
-  const updatePointerPosition = useCallback(
+  const handlePointerMove = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       const bounds = event.currentTarget.getBoundingClientRect();
-
       setPointerPosition({
         x: event.clientX - bounds.left,
         y: event.clientY - bounds.top,
       });
-    },
-    [],
-  );
-
-  const collectBit = useCallback(
-    (bit: StarBit) => {
-      if (hasClearedRef.current) {
-        return;
-      }
-
-      setCollectedBitIds((currentBitIds) => {
-        if (currentBitIds.includes(bit.id)) {
-          return currentBitIds;
-        }
-
-        const nextBitIds = [...currentBitIds, bit.id];
-        const isFinalBit = nextBitIds.length >= bits.length;
-
-        if (isFinalBit) {
-          hasClearedRef.current = true;
-          startOneShotSound(DRAGGED_SOUND_SRC);
-          startOneShotSound(SUCCESS_SOUND_SRC);
-          dispatchClear();
-          return nextBitIds;
-        }
-
-        startOneShotSound(DRAGGED_SOUND_SRC);
-        return nextBitIds;
-      });
-    },
-    [bits.length],
-  );
-
-  const handlePointerDown = useCallback(
-    (event: PointerEvent<HTMLDivElement>) => {
-      isDraggingRef.current = true;
-      updatePointerPosition(event);
-      event.currentTarget.setPointerCapture(event.pointerId);
-    },
-    [updatePointerPosition],
-  );
-
-  const handlePointerMove = useCallback(
-    (event: PointerEvent<HTMLDivElement>) => {
-      updatePointerPosition(event);
-
-      const bounds = containerRef.current?.getBoundingClientRect();
-
-      if (!bounds || !isDraggingRef.current) {
-        return;
-      }
 
       const touchedBit = bits.find(
         (bit) =>
-          !collectedBitIds.includes(bit.id) &&
+          !collected.current.includes(bit.id) &&
           getDistanceFromPointer(bit, bounds, event.clientX, event.clientY) <=
             STAR_BIT_HIT_RADIUS_PX,
       );
+      if (!touchedBit) return;
 
-      if (!touchedBit) {
-        return;
+      const next = [...collected.current, touchedBit.id];
+      collected.current = next;
+      setCollectedBitIds(next);
+      startOneShotSound(COLLECT_SOUND_SRC);
+      if (next.length === bits.length) {
+        startOneShotSound(SUCCESS_SOUND_SRC);
+        dispatchClear();
       }
-
-      collectBit(touchedBit);
     },
-    [bits, collectBit, collectedBitIds, updatePointerPosition],
+    [bits],
   );
-
-  const stopDragging = useCallback(() => {
-    isDraggingRef.current = false;
-  }, []);
-
-  const handlePointerEnter = useCallback(
-    (event: PointerEvent<HTMLDivElement>) => {
-      updatePointerPosition(event);
-    },
-    [updatePointerPosition],
-  );
-
-  const handlePointerLeave = useCallback(() => {
-    isDraggingRef.current = false;
-    setPointerPosition(null);
-  }, []);
 
   return {
     bits,
     collectedBitIds,
-    containerRef,
-    handlePointerCancel: stopDragging,
-    handlePointerDown,
-    handlePointerEnter,
-    handlePointerLeave,
+    handlePointerEnter: handlePointerMove,
+    handlePointerLeave: () => setPointerPosition(null),
     handlePointerMove,
-    handlePointerUp: stopDragging,
     pointerPosition,
   };
 }

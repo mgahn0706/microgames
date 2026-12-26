@@ -2,14 +2,20 @@ import { useEffect, useRef } from "react";
 import { gameClock } from "@/lib/gameClock";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { createPacMan } from "./arcade/pacMan";
+import { createRunHex } from "./arcade/runHex";
+import { createSlither } from "./arcade/slither";
 import { createStack } from "./arcade/stack";
+import { createAgar } from "./arcade/agar";
 import { createHelix } from "./arcade/helix";
 import { createCookingMama } from "./arcade/cookingMama";
 import { createRope } from "./arcade/rope";
 import type { Round, Point } from "./arcade/shared";
 
 const factories = {
+  agarSurvival: createAgar,
   pacMan: createPacMan,
+  runHex: createRunHex,
+  slitherSurvival: createSlither,
   stack: createStack,
   helixJump: createHelix,
   cutTheRope: createRope,
@@ -78,6 +84,7 @@ export function useArcadeGame(
       drag = { id: e.pointerId, point: origin };
     };
     const move = (e: PointerEvent) => {
+      if (round.hover && active.current && !won) round.hover(point(e));
       if (!drag || e.pointerId !== drag.id || won) return;
       const next = point(e);
       round.stroke?.(drag.point, next);

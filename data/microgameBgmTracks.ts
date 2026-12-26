@@ -57,6 +57,7 @@ export const MICROGAME_BGM_BY_CANVAS: Partial<
   discDog: "discDog",
   rhythmStar: "rhythmStar",
   rummikubAttach: "rummikub",
+  runHex: "runHex",
   starcraftMove: "starcraft",
   sudokuMissingNumber: "sudoku",
   suikaGame: "suikaGame",
@@ -69,5 +70,6 @@ export const MICROGAME_BGM_BY_CANVAS: Partial<
   wariowareTouched: "wariowareTouched",
   wiiSportsDualPress: "wiiSports",
   wordleBoss: "wordle",
+  zeldaPhantomHourglass: "phantomHourglass",
   zeldaCircleDraw: "zelda",
 };

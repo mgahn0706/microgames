@@ -68,6 +68,7 @@ export type BgmTrack =
   | "discDog"
   | "rhythmStar"
   | "rummikub"
+  | "runHex"
   | "starcraft"
   | "sudoku"
   | "superMarioGalaxy"
@@ -80,6 +81,7 @@ export type BgmTrack =
   | "wariowareTouched"
   | "wiiSports"
   | "wordle"
+  | "phantomHourglass"
   | "zelda"
   | BgmThemeTrack;
 
@@ -260,6 +262,7 @@ const STATIC_BGM_TRACK_PATHS = {
   discDog: "/games/rhythm-heaven-groove/sounds/round.mp3",
   rhythmStar: "/games/rhythm-star/sounds/rhythm-star-bgm.mp3",
   rummikub: "/games/rummikub/sounds/rummikub-bgm.mp3",
+  runHex: "/games/run!/sounds/645_04 (main theme).mp3",
   starcraft: "/games/starcraft/sounds/starcraft-bgm.mp3",
   sudoku: "/games/sudoku/sounds/sudoku-bgm.mp3",
   superMarioGalaxy:
@@ -273,6 +276,7 @@ const STATIC_BGM_TRACK_PATHS = {
   wariowareTouched: "/games/warioware-touched/sounds/bgm.mp3",
   wiiSports: "/games/wii-sports/sounds/wii-sports-bgm.mp3",
   wordle: "/games/wordle/sounds/wordle-bgm.mp3",
+  phantomHourglass: "/games/phantom-hourglass/sounds/01. Title.mp3",
   zelda: "/games/zelda/sounds/zelda-bgm.mp3",
 } satisfies Record<Exclude<BgmTrack, BgmThemeTrack>, string>;
 
@@ -476,6 +480,7 @@ const BGM_TRACK_BEATS = {
   discDog: 10,
   rhythmStar: 12,
   rummikub: 12,
+  runHex: 12,
   setup: 4,
   speedUp: 8,
   starcraft: 8,
@@ -491,6 +496,7 @@ const BGM_TRACK_BEATS = {
   wariowareTouched: 20,
   wiiSports: 8,
   wordle: 52,
+  phantomHourglass: 12,
   zelda: 12,
 } satisfies Record<Exclude<BgmTrack, "gameOver">, number>;
 
@@ -511,6 +517,7 @@ const BGM_TRACK_SOURCE_BEAT_DURATION_SECONDS: Partial<
   nanaimo: DEFAULT_BEAT_DURATION_SECONDS,
   nintendogs: DEFAULT_BEAT_DURATION_SECONDS,
   poppyPlaytime: DEFAULT_BEAT_DURATION_SECONDS,
+  phantomHourglass: DEFAULT_BEAT_DURATION_SECONDS,
   pikachuVolleyball: DEFAULT_BEAT_DURATION_SECONDS,
   pokerouge: DEFAULT_BEAT_DURATION_SECONDS,
   pokemonHgss: DEFAULT_BEAT_DURATION_SECONDS,
@@ -518,6 +525,7 @@ const BGM_TRACK_SOURCE_BEAT_DURATION_SECONDS: Partial<
   discDog: DEFAULT_BEAT_DURATION_SECONDS,
   rhythmStar: DEFAULT_BEAT_DURATION_SECONDS,
   rummikub: DEFAULT_BEAT_DURATION_SECONDS,
+  runHex: DEFAULT_BEAT_DURATION_SECONDS,
   surviveMolaMola: DEFAULT_BEAT_DURATION_SECONDS,
   wordle: DEFAULT_BEAT_DURATION_SECONDS,
 };
@@ -527,6 +535,7 @@ const BGM_TRACK_SOURCE_START_SECONDS: Partial<Record<BgmTrack, number>> = {
   luigiMansion: 8,
   poppyPlaytime: 8,
   rhythmStar: 8,
+  runHex: 63.33,
 };
 
 export const GAME_OVER_DURATION_MS = 5208;

@@ -6,71 +6,161 @@ import {
   type Round,
   type Win,
 } from "./shared";
-const radius = 171,
-  tilt = 0.29,
-  gap = 0.63,
+const focalLength = 1350;
+const radius = 184,
+  inner = 38,
+  depth = 145,
+  thickness = 21;
+const gap = 0.63,
   tau = Math.PI * 2;
 const floors = [1.32, -0.96, 1.04];
-const colors = ["#55e4d4", "#70c2ff", "#c092ff", "#ffdd80"];
+const colors = ["#38ead1", "#55baff", "#be87ff", "#ffcd54"];
 const spacing = 127;
 const front = Math.PI / 2;
-function ring(c: Context, y: number, level: number, angle: number) {
-  const base = front + angle;
-  const start = base + gap,
-    end = base + tau - gap;
-  const inner = 37;
+
+// Positive z points toward the camera. Each lower deck exposes more of its top.
+function project(x: number, y: number, z: number) {
+  const scale = focalLength / (focalLength - z);
+  return { x: 480 + x * scale, y: -155 + (y + 155) * scale, scale };
+}
+function polar(y: number, r: number, a: number) {
+  return project(r * Math.cos(a), y, r * Math.sin(a));
+}
+function arc(y: number, r: number, start: number, end: number) {
+  const count = Math.max(1, Math.ceil(Math.abs(end - start) * 24));
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const a = start + ((end - start) * i) / count;
+    return polar(y, r, a);
+  });
+}
+type Vertex = ReturnType<typeof project>;
+function path(c: Context, points: Vertex[]) {
+  c.beginPath();
+  for (const p of points) c.lineTo(p.x, p.y);
+}
+function ring(
+  c: Context,
+  y: number,
+  level: number,
+  angle: number,
+  shadowHeight: number | null,
+) {
+  const cut = level === 3 ? 0 : gap;
+  const start = front + angle + cut,
+    end = start + tau - 2 * cut;
   const color = colors[level];
-  c.save();
-  c.translate(480, y);
-  // Project the visible outer wall and the two cut faces before the top.
-  for (let n = 0; n < 56; n++) {
-    const a = start + ((end - start) * n) / 56,
-      b = a + (end - start) / 56 + 0.004;
-    if (Math.sin(a) < 0) continue;
-    const x = radius * Math.cos(a),
-      h = radius * tilt * Math.sin(a);
-    const x2 = radius * Math.cos(b),
-      h2 = radius * tilt * Math.sin(b);
-    c.beginPath();
-    c.moveTo(x, h);
-    c.lineTo(x2, h2);
-    c.lineTo(x2, h2 + 20);
-    c.lineTo(x, h + 20);
+  const side = c.createLinearGradient(294, 0, 666, 0);
+  side.addColorStop(0, "#141736af");
+  side.addColorStop(0.22, "#14205d40");
+  side.addColorStop(0.6, "#14205d88");
+  side.addColorStop(1, "#100f36df");
+  function wall(top: Vertex[], bottom: Vertex[]) {
+    path(c, [...top, ...bottom.slice().reverse()]);
     c.closePath();
     c.fillStyle = color;
     c.fill();
-    c.fillStyle = "#19205b66";
+    c.fillStyle = side;
     c.fill();
+    path(c, top);
+    c.strokeStyle = "#ffffff77";
+    c.lineWidth = 2;
+    c.stroke();
   }
-  for (const a of [start, end]) {
-    c.beginPath();
-    const x = Math.cos(a),
-      dy = tilt * Math.sin(a);
-    c.moveTo(inner * x, inner * dy);
-    c.lineTo(radius * x, radius * dy);
-    c.lineTo(radius * x, radius * dy + 20);
-    c.lineTo(inner * x, inner * dy + 20);
-    c.closePath();
-    c.fillStyle = "#383d73";
-    c.fill();
+  // Only the near-facing portion of the curved skirt is visible.
+  const tangent = Math.acos(radius / focalLength);
+  const nearest = Math.floor((start - front + tangent) / tau);
+  for (const turn of [nearest, nearest + 1]) {
+    const a = Math.max(start, front - tangent + turn * tau);
+    const b = Math.min(end, front + tangent + turn * tau);
+    if (a < b) wall(arc(y, radius, a, b), arc(y + thickness, radius, a, b));
   }
-  c.scale(1, tilt);
-  c.beginPath();
-  c.arc(0, 0, radius, start, end);
-  c.arc(0, 0, inner, end, start, true);
-  c.closePath();
-  const g = c.createLinearGradient(-radius, 0, radius, 0);
-  g.addColorStop(0, "#f2ffff");
-  g.addColorStop(0.36, color);
-  g.addColorStop(1, color);
-  c.fillStyle = g;
-  c.fill();
-  c.lineWidth = 4;
-  c.strokeStyle = "#ffffff9c";
+  if (cut)
+    for (const a of [start, end]) {
+      const edge = (h: number) => [polar(h, inner, a), polar(h, radius, a)];
+      wall(edge(y), edge(y + thickness));
+    }
+  const top = new Path2D();
+  for (const p of [...arc(y, radius, start, end), ...arc(y, inner, end, start)])
+    top.lineTo(p.x, p.y);
+  top.closePath();
+  c.save();
+  c.clip(top);
+  c.fillStyle = color;
+  c.fill(top);
+  const light = c.createRadialGradient(480, y, 30, 480, y, 180);
+  light.addColorStop(0, "#132351aa");
+  light.addColorStop(0.38, "#19305b22");
+  light.addColorStop(1, "#ffffff33");
+  c.fillStyle = light;
+  c.fill(top);
+  // Inlaid ribs make the direction and speed of rotation visible.
+  for (let i = 1; i < 16; i++) {
+    const a = start + ((end - start) * i) / 16;
+    path(c, [polar(y, inner, a), polar(y, radius, a)]);
+    c.strokeStyle = "#18335a30";
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+  path(c, arc(y, radius - 10, start, end));
+  c.strokeStyle = "#ffffff96";
+  c.lineWidth = 2;
   c.stroke();
+  c.strokeStyle = "#efffffba";
+  c.lineWidth = 5;
+  c.stroke(top);
+  if (shadowHeight !== null) {
+    const p = project(0, y, depth);
+    c.translate(p.x, p.y);
+    c.scale(1, 0.32);
+    c.globalAlpha = 0.64 * Math.exp(-shadowHeight / 65);
+    const size = 24 + shadowHeight * 0.15;
+    const shade = c.createRadialGradient(0, 0, 0, 0, 0, size);
+    shade.addColorStop(0, "#100933");
+    shade.addColorStop(1, "#10093300");
+    disc(c, 0, 0, size, shade);
+  }
   c.restore();
 }
-
+function tower(
+  c: Context,
+  center: number,
+  level: number,
+  angle: (i: number) => number,
+  ball: number,
+) {
+  const pole = c.createLinearGradient(442, 0, 518, 0);
+  pole.addColorStop(0, "#344674");
+  pole.addColorStop(0.24, "#b2dafa");
+  pole.addColorStop(0.34, "#f5ffff");
+  pole.addColorStop(0.66, "#8199cf");
+  pole.addColorStop(1, "#283362");
+  for (let i = 3; i >= level; i--) {
+    const y = center + i * spacing;
+    ring(
+      c,
+      y,
+      i,
+      i === 3 ? 0 : angle(i),
+      i === level ? Math.max(0, i * spacing - ball) : null,
+    );
+    const top = i === level ? -50 : y - spacing - 30;
+    path(c, [
+      project(inner, top, 0),
+      ...arc(y, inner, 0, Math.PI),
+      project(-inner, top, 0),
+    ]);
+    c.closePath();
+    c.fillStyle = pole;
+    c.fill();
+    if (i !== level) {
+      const shade = c.createLinearGradient(0, y - spacing, 0, y - 30);
+      shade.addColorStop(0, "#101538eb");
+      shade.addColorStop(1, "#10153800");
+      c.fillStyle = shade;
+      c.fill();
+    }
+  }
+}
 export function createHelix(win: Win): Round {
   let rotation = 0,
     level = 0,
@@ -133,39 +223,20 @@ export function createHelix(win: Win): Round {
           "#ffffff0e",
         );
       const center = 185 - camera;
-      for (let i = 3; i >= level; i--) {
-        if (i === 3) {
-          c.fillStyle = colors[i];
-          c.beginPath();
-          c.ellipse(
-            480,
-            center + i * spacing,
-            radius,
-            tilt * radius,
-            0,
-            0,
-            tau,
-          );
-          c.fill();
-        } else ring(c, center + i * spacing, i, angle(i));
-        const pole = c.createLinearGradient(441, 0, 519, 0);
-        pole.addColorStop(0, "#737ea5");
-        pole.addColorStop(0.4, "#d7e4ff");
-        pole.addColorStop(1, "#636887");
-        c.fillStyle = pole;
-        c.fillRect(442, center + i * spacing - 127, 76, 128);
-        c.beginPath();
-        c.ellipse(480, center + i * spacing, 38, 11, 0, 0, tau);
-        c.fill();
-      }
-      c.fillStyle = "#8b9dcc";
-      c.fillRect(442, 0, 76, Math.max(0, center + level * spacing - spacing));
-      const y = center + ball + tilt * 136 - 17;
-      const g = c.createRadialGradient(474, y - 7, 2, 480, y, 18);
-      g.addColorStop(0, "#fff7ca");
-      g.addColorStop(0.35, "#ff9563");
-      g.addColorStop(1, "#f03062");
-      disc(c, 480, y, 18, g);
+      tower(c, center, level, angle, ball);
+      const { y, scale } = project(0, center + ball - 18, depth);
+      c.save();
+      c.translate(480, y);
+      c.scale(scale, scale);
+      const g = c.createRadialGradient(-6, -8, 1, 0, 0, 18);
+      g.addColorStop(0, "#fffbc6");
+      g.addColorStop(0.32, "#ffad45");
+      g.addColorStop(0.72, "#ff4353");
+      g.addColorStop(0.94, "#ad174b");
+      g.addColorStop(1, "#ff838b");
+      disc(c, 0, 0, 18, g);
+      disc(c, -6, -9, 3, "#ffffffcc");
+      c.restore();
       for (const dot of trail) {
         c.globalAlpha = 1 - dot.t / 0.7;
         disc(

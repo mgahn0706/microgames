@@ -7,6 +7,7 @@ export type MicrogameControl =
   | "arrowKeys"
   | "koreanKeyboard"
   | "mouseClick"
+  | "mouseMovement"
   | "mouseDrag"
   | "mouseHold"
   | "numberKeys"
@@ -14,6 +15,7 @@ export type MicrogameControl =
 
 export type MicrogameType = "boss" | "normal";
 export type MicrogameCanvas =
+  | "agarSurvival"
   | "angryBirdLaunch"
   | "anipangMatchThree"
   | "animalCrossingNewLeafTyping"
@@ -38,6 +40,7 @@ export type MicrogameCanvas =
   | "cookieRun"
   | "cookieRunKingdom"
   | "courseRegistrationNumber"
+  | "slitherSurvival"
   | "stack"
   | "crosswordPuzzle"
   | "cookingMama"
@@ -90,6 +93,7 @@ export type MicrogameCanvas =
   | "rhythmStar"
   | "rubiksCube"
   | "rummikubAttach"
+  | "runHex"
   | "snakeApple"
   | "starcraftMove"
   | "superMarioWanted"
@@ -109,7 +113,8 @@ export type MicrogameCanvas =
   | "wiiSportsDualPress"
   | "wordleBoss"
   | "zeldaCircleDraw"
-  | "zeldaOcarinaOfTime";
+  | "zeldaOcarinaOfTime"
+  | "zeldaPhantomHourglass";
 
 export type MicrogameMicroscope = Readonly<{
   imageAlt: string;
@@ -132,6 +137,7 @@ const FORM_INSTRUCTIONS_BY_CONTROL = {
   arrowKeys: getFormInstructionByControl("arrowKeys"),
   koreanKeyboard: getFormInstructionByControl("koreanKeyboard"),
   mouseClick: getFormInstructionByControl("mouseClick"),
+  mouseMovement: getFormInstructionByControl("mouseMovement"),
   mouseDrag: getFormInstructionByControl("mouseDrag"),
   mouseHold: getFormInstructionByControl("mouseHold"),
   numberKeys: getFormInstructionByControl("numberKeys"),
@@ -706,7 +712,7 @@ export const MICROGAMES = [
       imageAlt: "슈퍼마리오 갤럭시 스타구슬",
       imageSrc: "/games/super-mario-galaxy/images/blue-bits.png",
     },
-    control: "mouseDrag",
+    control: "mouseMovement",
     id: "super-mario-galaxy-star-bits",
     startPrompt: "스타구슬을 모아라!",
     title: "슈퍼마리오 갤럭시",
@@ -878,6 +884,20 @@ export const MICROGAMES = [
     id: "gomoku-white-five",
     startPrompt: "흰돌을 놓아 이겨라!",
     title: "오목",
+    type: "normal",
+  },
+
+  {
+    beatCount: 12,
+    canvas: "zeldaPhantomHourglass",
+    microscope: {
+      imageAlt: "몽환의 모래시계 해도",
+      imageSrc: "/games/phantom-hourglass/images/map.png",
+    },
+    control: "mouseDrag",
+    id: "phantom-hourglass",
+    startPrompt: "항로를 그려라!",
+    title: "젤다의 전설: 몽환의 모래시계",
     type: "normal",
   },
 
@@ -1275,6 +1295,20 @@ export const MICROGAMES = [
 
   {
     beatCount: 8,
+    canvas: "agarSurvival",
+    microscope: {
+      imageAlt: "격자 위의 알록달록한 세포",
+      imageSrc: "/games/agar-io/images/icon.svg",
+    },
+    control: "mouseMovement",
+    id: "agar-io",
+    startPrompt: "먹히지 마라!",
+    title: "Agar.io",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
     canvas: "babaIsYou",
     microscope: {
       imageAlt: "Baba Is You의 Baba 캐릭터",
@@ -1298,6 +1332,34 @@ export const MICROGAMES = [
     id: "fire-boy-water-girl-escape",
     startPrompt: "건너가라!",
     title: "Fire Boy and Water Girl",
+    type: "normal",
+  },
+
+  {
+    beatCount: 12,
+    canvas: "runHex",
+    microscope: {
+      imageAlt: "별빛 속 육각 터널",
+      imageSrc: "/games/run!/images/icon.svg",
+    },
+    control: "arrowAndSpace",
+    id: "run-hex",
+    startPrompt: "떨어지지 마라!",
+    title: "Run!",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
+    canvas: "slitherSurvival",
+    microscope: {
+      imageAlt: "빛나는 줄무늬 뱀",
+      imageSrc: "/games/slither-io/images/icon.svg",
+    },
+    control: "mouseMovement",
+    id: "slither-io",
+    startPrompt: "부딪히지 마라!",
+    title: "Slither.io",
     type: "normal",
   },
 

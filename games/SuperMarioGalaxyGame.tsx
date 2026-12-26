@@ -15,13 +15,9 @@ export function SuperMarioGalaxyGame({
   const {
     bits,
     collectedBitIds,
-    containerRef,
-    handlePointerCancel,
-    handlePointerDown,
     handlePointerEnter,
     handlePointerLeave,
     handlePointerMove,
-    handlePointerUp,
     pointerPosition,
   } = useSuperMarioGalaxyGame();
 
@@ -31,13 +27,10 @@ export function SuperMarioGalaxyGame({
       onDragStart={(event) => {
         event.preventDefault();
       }}
-      onPointerCancel={handlePointerCancel}
-      onPointerDown={handlePointerDown}
       onPointerEnter={handlePointerEnter}
+      onPointerCancel={handlePointerLeave}
       onPointerLeave={handlePointerLeave}
       onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      ref={containerRef}
     >
       <Image
         alt=""

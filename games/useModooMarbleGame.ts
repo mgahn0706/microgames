@@ -132,7 +132,10 @@ function getSpeedScale(beatDurationMs: number) {
 }
 
 function getSegmentIndex(progress: number) {
-  return Math.min(Math.floor(progress * SEGMENT_RESULTS.length), 3);
+  return Math.min(
+    Math.floor(progress * SEGMENT_RESULTS.length),
+    SEGMENT_RESULTS.length - 1,
+  );
 }
 
 function createInitialState() {
@@ -191,15 +194,15 @@ function drawBackground(
 
 function drawGauge(c: CanvasRenderingContext2D, state: GameState) {
   const progress = getGaugeProgress(state.gaugeElapsedMs);
-  const active = state.isHolding || state.result !== null;
-  const index = getSegmentIndex(progress);
+  const targetStart = 1 - 1 / SEGMENT_RESULTS.length;
+  const ready = progress >= targetStart;
   const angle = (value: number) => Math.PI * (1 + value);
   const arc = (
-    radius: number,
     thickness: number,
-    color: string,
+    color: string | CanvasGradient,
     from = 0,
     to = 1,
+    radius = 131,
   ) => {
     c.beginPath();
     c.arc(0, 0, radius, angle(from), angle(to));
@@ -210,57 +213,36 @@ function drawGauge(c: CanvasRenderingContext2D, state: GameState) {
 
   c.save();
   c.shadowColor = "#160a31aa";
-  c.shadowBlur = 14;
+  c.shadowBlur = 12;
   c.shadowOffsetY = 5;
-  arc(134, 48, "#39203e");
+  arc(37, "#30152f");
   c.shadowBlur = 0;
   c.shadowOffsetY = 0;
-  arc(134, 43, "#ffe3a0");
-  arc(134, 38, "#211838");
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.font = "900 23px system-ui";
-  SEGMENT_RESULTS.forEach((value, i) => {
-    const target = value === 12;
-    const selected = active && index === i;
-    const mid = angle((i + 0.5) / SEGMENT_RESULTS.length);
-    const start = i / SEGMENT_RESULTS.length + 0.004;
-    const end = (i + 1) / SEGMENT_RESULTS.length - 0.004;
-    if (target) {
-      c.shadowColor = "#ffb700";
-      c.shadowBlur = selected ? 26 : 10;
-    }
-    arc(
-      134,
-      32,
-      target
-        ? selected
-          ? "#fff991"
-          : "#ffb52b"
-        : selected
-          ? "#bb64fe"
-          : "#483579",
-      start,
-      end,
-    );
+  arc(33, "#ffe3a0");
+  arc(28, "#241433");
+  arc(22, "#4b3371");
+  arc(22, "#98561b", targetStart);
+  if (progress > 0) {
+    const fill = c.createLinearGradient(-131, 0, 131, 0);
+    fill.addColorStop(0, "#43ebff");
+    fill.addColorStop(0.48, "#9572ff");
+    fill.addColorStop(0.85, "#ff62c7");
+    fill.addColorStop(1, "#ffb52b");
+    c.shadowColor = ready ? "#ffae00" : "#ad5fff";
+    c.shadowBlur = ready ? 16 : 6;
+    arc(22, fill, 0, progress);
+    if (ready) arc(22, "#ffda38", targetStart, progress);
     c.shadowBlur = 0;
-    arc(148, 3, target ? "#fffac1" : "#9982cf", start, end);
-    c.fillStyle = target ? "#582500" : "#fff";
-    c.fillText(String(value), 134 * Math.cos(mid), 134 * Math.sin(mid) + 1);
-  });
-  arc(103, 9, "#2a153e");
-  if (progress > 0) arc(103, 5, "#58faff", 0, progress);
-  c.rotate(angle(progress));
-  c.fillStyle = "#fff";
-  c.strokeStyle = "#30194c";
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(121, 0);
-  c.lineTo(95, -11);
-  c.lineTo(95, 11);
-  c.closePath();
-  c.stroke();
-  c.fill();
+  }
+  arc(3, "#ffffff54", 0, 1, 139);
+  arc(22, "#ffefab", targetStart - 0.004, targetStart);
+  if (state.isHolding) {
+    c.rotate(angle(progress));
+    c.shadowColor = "#fff";
+    c.shadowBlur = 8;
+    c.fillStyle = "#fff";
+    c.fillRect(119, -2, 24, 4);
+  }
   c.restore();
 }
 
@@ -299,7 +281,8 @@ function drawButton(
   c.shadowBlur = 0;
   const ready =
     state.isHolding &&
-    getSegmentIndex(getGaugeProgress(state.gaugeElapsedMs)) === 3;
+    SEGMENT_RESULTS[getSegmentIndex(getGaugeProgress(state.gaugeElapsedMs))] ===
+      12;
   c.fillStyle = ready ? "#ffdc54" : "#241538ed";
   c.beginPath();
   c.roundRect(-96, 73, 192, 36, 18);
@@ -307,7 +290,11 @@ function drawButton(
   c.font = "bold 17px system-ui";
   c.fillStyle = ready ? "#412023" : "white";
   c.fillText(
-    ready ? "지금 떼세요!" : state.isHolding ? "12에서 떼세요" : "꾹 누르세요",
+    ready
+      ? "지금 떼세요!"
+      : state.isHolding
+        ? "금색에서 떼세요"
+        : "꾹 누르세요",
     0,
     91,
   );
@@ -404,8 +391,8 @@ function drawScene(
   context.save();
   context.translate(width / 2, rect.y + 72 * scale);
   context.scale(scale, scale);
-  drawGauge(context, state);
   if (state.result === null) {
+    drawGauge(context, state);
     drawButton(
       context,
       state.isHolding ? images.buttonPressed : images.buttonIdle,

@@ -3,7 +3,6 @@
 import {
   isPlaced,
   slotPosition,
-  tileSize,
   usePokemonHgssGame,
 } from "./usePokemonHgssGame";
 import styles from "./PokemonHgssGame.module.css";
@@ -14,18 +13,8 @@ function position(slot: number) {
 }
 
 export function PokemonHgssGame({ isActive }: Readonly<{ isActive: boolean }>) {
-  const {
-    board,
-    undo,
-    canUndo,
-    complete,
-    pieces,
-    drag,
-    hover,
-    begin,
-    move,
-    finish,
-  } = usePokemonHgssGame(isActive);
+  const { board, undo, canUndo, complete, pieces, drag, hover } =
+    usePokemonHgssGame(isActive);
   return (
     <div className={styles.scene}>
       <div className={styles.board} ref={board}>
@@ -44,6 +33,7 @@ export function PokemonHgssGame({ isActive }: Readonly<{ isActive: boolean }>) {
               <div
                 key={piece.home}
                 className={styles.socket}
+                data-socket={piece.home}
                 data-hover={hover === piece.home}
                 style={position(piece.home)}
               />
@@ -59,19 +49,14 @@ export function PokemonHgssGame({ isActive }: Readonly<{ isActive: boolean }>) {
               className={styles.tile}
               aria-label={locked ? "맞춘 석판" : "석판 조각"}
               disabled={locked}
+              data-tile={piece.home}
               data-held={held}
-              data-rotate={!locked && piece.slot === piece.home}
               style={{
                 ...position(piece.slot),
                 translate: held
-                  ? `${(drag.offset.x / tileSize) * 100}% ${(drag.offset.y / tileSize) * 100}%`
+                  ? `${drag.offset.x}px ${drag.offset.y}px`
                   : undefined,
               }}
-              onPointerDown={(e) => begin(e, piece)}
-              onPointerMove={move}
-              onPointerUp={finish}
-              onPointerCancel={finish}
-              onLostPointerCapture={finish}
             >
               <canvas
                 data-home={piece.home}
@@ -83,13 +68,7 @@ export function PokemonHgssGame({ isActive }: Readonly<{ isActive: boolean }>) {
           );
         })}
         <div className={styles.hint}>
-          {complete
-            ? "석판 완성!"
-            : pieces.some(
-                  (piece) => piece.slot === piece.home && !isPlaced(piece),
-                )
-              ? "↻ 표시를 눌러 돌리세요"
-              : "드래그로 이동　·　클릭으로 회전"}
+          {complete ? "석판 완성!" : "드래그로 이동　·　클릭으로 회전"}
         </div>
       </div>
     </div>

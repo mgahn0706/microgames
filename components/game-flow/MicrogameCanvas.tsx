@@ -92,6 +92,7 @@ import { UndertaleMouseGame } from "@/games/UndertaleMouseGame";
 import { WariowareTouchedGame } from "@/games/WariowareTouchedGame";
 import { WiiSportsGame } from "@/games/WiiSportsGame";
 import { WordleBossGame } from "@/games/WordleBossGame";
+import { PhantomHourglassGame } from "@/games/PhantomHourglassGame";
 import { ZeldaCircleDrawGame } from "@/games/ZeldaCircleDrawGame";
 import { ZeldaOcarinaGame } from "@/games/ZeldaOcarinaGame";
 
@@ -171,9 +172,12 @@ function renderGameCanvas(
   }
 
   if (
+    microgame.canvas === "agarSurvival" ||
     microgame.canvas === "pacMan" ||
     microgame.canvas === "cookingMama" ||
     microgame.canvas === "cutTheRope" ||
+    microgame.canvas === "runHex" ||
+    microgame.canvas === "slitherSurvival" ||
     microgame.canvas === "stack" ||
     microgame.canvas === "helixJump"
   ) {
@@ -583,6 +587,10 @@ function renderGameCanvas(
 
   if (microgame.canvas === "courseRegistrationNumber") {
     return <CourseRegistrationNumberGame microgame={microgame} />;
+  }
+
+  if (microgame.canvas === "zeldaPhantomHourglass") {
+    return <PhantomHourglassGame isActive={isActive} />;
   }
 
   if (microgame.canvas === "zeldaCircleDraw") {

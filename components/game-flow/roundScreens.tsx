@@ -14,6 +14,12 @@ import {
 } from "./gameFlowConstants";
 import { MicrogameCanvas } from "./MicrogameCanvas";
 
+const formColumns = Math.ceil(Math.sqrt(FORM_INSTRUCTIONS.length));
+const formGridStyle = {
+  "--instruction-columns": formColumns,
+  "--instruction-rows": Math.ceil(FORM_INSTRUCTIONS.length / formColumns),
+} as CSSProperties;
+
 function CurrentFloorDisplay({
   beatDurationMs,
   roundNumber,
@@ -99,7 +105,11 @@ export function InstructionRoundScreen({
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 text-center">
-      <div className="instruction-form-stage" ref={startInstructionMotion}>
+      <div
+        className="instruction-form-stage"
+        ref={startInstructionMotion}
+        style={formGridStyle}
+      >
         {shouldShowFloor ? (
           <CurrentFloorDisplay
             beatDurationMs={beatDurationMs}
@@ -147,9 +157,10 @@ export function InstructionRoundScreen({
               }`}
               style={
                 {
-                  "--instruction-selected-column": selectedFormIndex % 4,
+                  "--instruction-selected-column":
+                    selectedFormIndex % formColumns,
                   "--instruction-selected-row": Math.floor(
-                    selectedFormIndex / 4,
+                    selectedFormIndex / formColumns,
                   ),
                 } as CSSProperties
               }
