@@ -1,5 +1,9 @@
 "use client";
 
+import floor from "./FloorDisplay.module.css";
+import { useFormMotion } from "@/hooks/useFormMotion";
+import { useFloorSlide } from "@/hooks/useFloorSlide";
+import { usePhaseTitle } from "@/hooks/usePhaseTitle";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { useState } from "react";
@@ -30,38 +34,33 @@ function CurrentFloorDisplay({
   rhythmStyle: SynchronizedRhythmStyle;
 }>) {
   const previousRoundNumber = Math.max(roundNumber - 1, 0);
-  const floorElevatorStyle = {
-    ...rhythmStyle,
-    "--floor-elevator-duration": `${beatDurationMs * 4}ms`,
-  } satisfies SynchronizedRhythmStyle & {
-    "--floor-elevator-duration": string;
-  };
-
+  const panel = useFloorSlide(roundNumber, beatDurationMs);
   return (
-    <div
-      className="floor-display-card mx-auto grid size-56 place-items-center rounded-md border-2 border-cyan-100 bg-black/70 shadow-[0_0_38px_rgba(103,232,249,0.32)] sm:size-72"
-      style={floorElevatorStyle}
-    >
-      <div className="w-full text-center">
-        <p className="text-sm font-black uppercase tracking-[0.32em] text-cyan-100">
-          현재 층
-        </p>
-        <div className="relative mx-auto mt-3 h-28 w-full overflow-hidden sm:h-36">
-          <p className="floor-number-elevator-out absolute inset-0 grid place-items-center text-8xl font-black leading-none text-white/55 drop-shadow-[0_0_18px_rgba(103,232,249,0.45)] sm:text-9xl">
-            {previousRoundNumber.toString().padStart(2, "0")}
-          </p>
-          <p className="floor-number-elevator-in absolute inset-0 grid place-items-center text-8xl font-black leading-none text-white drop-shadow-[0_0_18px_rgba(103,232,249,0.75)] sm:text-9xl">
-            {roundNumber.toString().padStart(2, "0")}
-          </p>
+    <div className={floor.display} ref={panel} style={rhythmStyle}>
+      <p>현재 층</p>
+      <div className={floor.readout}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 40 64"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="6"
+        >
+          <path d="M3 22 20 6 37 22" opacity="var(--rise, 1)" />
+          <path d="M3 40 20 24 37 40" opacity=".72" />
+          <path d="M3 58 20 42 37 58" opacity=".36" />
+        </svg>
+        <div className={floor.window} data-wide={roundNumber >= 100}>
+          <div className={floor.strip}>
+            <span>{String(roundNumber).padStart(2, "0")}</span>
+            <span aria-hidden="true">
+              {String(previousRoundNumber).padStart(2, "0")}
+            </span>
+          </div>
         </div>
       </div>
     </div>
   );
-}
-
-// Start the server-rendered practice cards when the client round starts.
-function startInstructionMotion(stage: HTMLDivElement | null) {
-  if (stage) stage.dataset.started = "true";
 }
 
 export function InstructionRoundScreen({
@@ -83,7 +82,11 @@ export function InstructionRoundScreen({
   const selectedFormIndex = FORM_INSTRUCTIONS.findIndex(
     (candidate) => candidate.imageSrc === formInstruction.imageSrc,
   );
-  const shouldShowIdle = instructionStep === "idle";
+  const stage = useFormMotion(
+    instructionStep === "formPhoto",
+    beatDurationMs,
+    roundNumber,
+  );
   const shouldShowFloor = instructionStep === "floor";
   const shouldHideInstruction = instructionStep === "promptTransition";
 
@@ -105,11 +108,7 @@ export function InstructionRoundScreen({
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 text-center">
-      <div
-        className="instruction-form-stage"
-        ref={startInstructionMotion}
-        style={formGridStyle}
-      >
+      <div className="instruction-form-stage" ref={stage} style={formGridStyle}>
         {shouldShowFloor ? (
           <CurrentFloorDisplay
             beatDurationMs={beatDurationMs}
@@ -119,42 +118,29 @@ export function InstructionRoundScreen({
         ) : null}
         {instructionStep !== "floor" ? (
           <>
-            {shouldShowIdle ? (
-              <div className="instruction-idle-grid-card rounded-lg border border-cyan-100/45 bg-black/35 shadow-[0_0_22px_rgba(103,232,249,0.14)]">
-                <div className="instruction-selection-grid">
-                  {FORM_INSTRUCTIONS.map((candidate) => {
-                    const isSelected =
-                      candidate.imageSrc === formInstruction.imageSrc;
-
-                    return (
-                      <div
-                        className={`instruction-selection-tile ${
-                          isSelected ? "instruction-selection-tile-hidden" : ""
-                        }`}
-                        key={candidate.imageSrc}
-                      >
-                        <Image
-                          src={candidate.thumbnailSrc}
-                          loading="eager"
-                          decoding="sync"
-                          alt={isSelected ? formInstruction.alt : ""}
-                          fill
-                          sizes="96px"
-                          className="object-contain drop-shadow-[0_0_14px_rgba(103,232,249,0.5)]"
-                          unoptimized
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
+            <div className="instruction-idle-grid-card rounded-lg border border-cyan-100/45 bg-black/35 shadow-[0_0_22px_rgba(103,232,249,0.14)]">
+              <div className="instruction-selection-grid">
+                {FORM_INSTRUCTIONS.map((candidate) => (
+                  <div
+                    className="relative rounded-md border border-cyan-100/25 bg-black/50 shadow-[0_0_10px_rgba(103,232,249,0.1)]"
+                    key={candidate.imageSrc}
+                  >
+                    <Image
+                      src={candidate.thumbnailSrc}
+                      loading="eager"
+                      decoding="sync"
+                      alt=""
+                      fill
+                      sizes="96px"
+                      className="object-contain drop-shadow-[0_0_14px_rgba(103,232,249,0.5)]"
+                      unoptimized
+                    />
+                  </div>
+                ))}
               </div>
-            ) : null}
+            </div>
             <div
-              className={`instruction-photo-card rounded-lg border bg-black/70 p-3 ${
-                shouldShowIdle
-                  ? "instruction-photo-card-grid-selected border-cyan-100/70 shadow-[0_0_24px_rgba(103,232,249,0.34)]"
-                  : "instruction-photo-card-popup border-cyan-100/70 shadow-[0_0_28px_rgba(103,232,249,0.18)]"
-              }`}
+              className="instruction-photo-card rounded-lg border border-cyan-100/80 bg-black/75"
               style={
                 {
                   "--instruction-selected-column":
@@ -256,51 +242,41 @@ export function ResultRoundScreen() {
   return <div className="mx-auto min-h-screen w-full max-w-5xl text-center" />;
 }
 
-export function SpeedUpScreen() {
-  const [cheerMessage] = useState(getRandomSpeedUpMessage);
-
+function PhaseTitle({
+  phase,
+  title,
+  message,
+}: Readonly<{
+  phase: "speed" | "boss" | "life";
+  title: string;
+  message: string;
+}>) {
+  const ref = usePhaseTitle(phase);
+  const parts = phase === "life" ? [...title] : title.split(" ");
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center gap-8 pb-24 text-center">
-      <div className="speed-up-typography">
-        <h1 className="phase-typography-title mt-4 text-6xl font-black leading-none text-white sm:text-8xl">
-          SPEED UP
-        </h1>
-        <p className="phase-typography-message mt-5 text-xl font-black tracking-[0.24em] text-cyan-50">
-          {cheerMessage}
-        </p>
-      </div>
+    <div className="phase-title" data-phase={phase} style={{ opacity: 0 }}>
+      <h1 ref={ref} aria-label={title}>
+        {parts.map((part) => (
+          <span aria-hidden="true" key={part}>
+            {part}
+          </span>
+        ))}
+      </h1>
+      <p>{message}</p>
     </div>
   );
+}
+
+export function SpeedUpScreen() {
+  const [message] = useState(getRandomSpeedUpMessage);
+  return <PhaseTitle phase="speed" title="SPEED UP" message={message} />;
 }
 
 export function BossStageScreen() {
-  const [cheerMessage] = useState(getRandomBossStageMessage);
-
-  return (
-    <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center gap-8 pb-24 text-center">
-      <div className="speed-up-typography">
-        <h1 className="phase-typography-title mt-4 text-6xl font-black leading-none text-white sm:text-8xl">
-          BOSS STAGE
-        </h1>
-        <p className="phase-typography-message mt-5 text-xl font-black tracking-[0.24em] text-cyan-50">
-          {cheerMessage}
-        </p>
-      </div>
-    </div>
-  );
+  const [message] = useState(getRandomBossStageMessage);
+  return <PhaseTitle phase="boss" title="BOSS STAGE" message={message} />;
 }
 
 export function OneUpScreen() {
-  return (
-    <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center justify-center gap-8 pb-24 text-center">
-      <div className="speed-up-typography">
-        <h1 className="phase-typography-title mt-4 text-6xl font-black leading-none text-white sm:text-8xl">
-          1-UP
-        </h1>
-        <p className="phase-typography-message mt-5 text-xl font-black tracking-[0.24em] text-cyan-50">
-          목숨 하나 추가!
-        </p>
-      </div>
-    </div>
-  );
+  return <PhaseTitle phase="life" title="1-UP" message="목숨 하나 추가!" />;
 }

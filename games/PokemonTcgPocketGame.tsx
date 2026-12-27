@@ -129,7 +129,7 @@ export function PokemonTcgPocketGame({
               }}
               onPointerDown={(event) => handlePointerDown(event, card)}
             >
-              <span style={{ animationDelay: `${index * 38}ms` }}>
+              <span data-hand-card="">
                 <CardImage card={card} />
               </span>
             </button>

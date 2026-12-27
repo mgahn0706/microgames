@@ -53,13 +53,12 @@ type BackgroundLayout = Readonly<{
 type GameState = {
   bombCells: Set<string>;
   elapsedMs: number;
-  walkDistance: number;
   hasResolved: boolean;
   lastDirection: Direction;
   lastTimestamp: number | null;
   passableBombCells: Set<string>;
   playerPosition: GridPosition;
-  pressedDirections: Set<Direction>;
+  pressedDirections: readonly Direction[];
   targetCell: Cell;
 };
 
@@ -110,13 +109,12 @@ function createInitialState() {
   return {
     bombCells: new Set<string>(),
     elapsedMs: 0,
-    walkDistance: 0,
     hasResolved: false,
     lastDirection: "down",
     lastTimestamp: null,
     passableBombCells: new Set<string>(),
     playerPosition: clampPlayerPosition(playerCell),
-    pressedDirections: new Set<Direction>(),
+    pressedDirections: [],
     targetCell,
   } satisfies GameState;
 }
@@ -318,12 +316,6 @@ function drawPlayer(
     Math.PI * 2,
   );
   context.fill();
-  const stride = state.pressedDirections.size
-    ? Math.sin(state.walkDistance * Math.PI)
-    : 0;
-  context.translate(center.x, center.y - height * 0.075 * Math.abs(stride));
-  context.rotate(stride * 0.065);
-  context.translate(-center.x, -center.y);
 
   if (image) {
     context.drawImage(
@@ -527,51 +519,24 @@ function isPositionBlocked(
   });
 }
 
-function getMovementVector(pressedDirections: ReadonlySet<Direction>) {
-  const x =
-    (pressedDirections.has("right") ? 1 : 0) -
-    (pressedDirections.has("left") ? 1 : 0);
-  const y =
-    (pressedDirections.has("down") ? 1 : 0) -
-    (pressedDirections.has("up") ? 1 : 0);
-  const length = Math.hypot(x, y);
-
-  if (length === 0) {
-    return { x: 0, y: 0 };
-  }
-
-  return {
-    x: x / length,
-    y: y / length,
-  };
-}
+const MOVEMENT = {
+  left: { column: -1, row: 0 },
+  right: { column: 1, row: 0 },
+  up: { column: 0, row: -1 },
+  down: { column: 0, row: 1 },
+} as const;
 
 function getMovedPosition(state: GameState, deltaSeconds: number) {
-  const movement = getMovementVector(state.pressedDirections);
+  if (!state.pressedDirections.length) return state.playerPosition;
+  const movement = MOVEMENT[state.lastDirection];
   const distance = PLAYER_SPEED_CELLS_PER_SECOND * deltaSeconds;
-  const nextColumnPosition = clampPlayerPosition({
-    ...state.playerPosition,
-    column: state.playerPosition.column + movement.x * distance,
+  const next = clampPlayerPosition({
+    column: state.playerPosition.column + movement.column * distance,
+    row: state.playerPosition.row + movement.row * distance,
   });
-  const columnPosition = isPositionBlocked(
-    nextColumnPosition,
-    state.bombCells,
-    state.passableBombCells,
-  )
+  return isPositionBlocked(next, state.bombCells, state.passableBombCells)
     ? state.playerPosition
-    : nextColumnPosition;
-  const nextRowPosition = clampPlayerPosition({
-    ...columnPosition,
-    row: columnPosition.row + movement.y * distance,
-  });
-
-  if (
-    isPositionBlocked(nextRowPosition, state.bombCells, state.passableBombCells)
-  ) {
-    return columnPosition;
-  }
-
-  return nextRowPosition;
+    : next;
 }
 
 function getNextPassableBombCells(
@@ -699,13 +664,12 @@ export function useCrazyArcadeGameCanvas(
       event.preventDefault();
       event.stopImmediatePropagation();
 
+      // Key repeat must not steal priority from a more recent press.
+      if (stateRef.current.pressedDirections.includes(direction)) return;
       stateRef.current = {
         ...stateRef.current,
         lastDirection: direction,
-        pressedDirections: new Set([
-          ...stateRef.current.pressedDirections,
-          direction,
-        ]),
+        pressedDirections: [...stateRef.current.pressedDirections, direction],
       };
     };
 
@@ -719,13 +683,14 @@ export function useCrazyArcadeGameCanvas(
 
       const direction = KEY_TO_DIRECTION[event.key];
 
+      const pressedDirections = stateRef.current.pressedDirections.filter(
+        (pressed) => pressed !== direction,
+      );
       stateRef.current = {
         ...stateRef.current,
-        pressedDirections: new Set(
-          [...stateRef.current.pressedDirections].filter(
-            (pressedDirection) => pressedDirection !== direction,
-          ),
-        ),
+        pressedDirections,
+        lastDirection:
+          pressedDirections.at(-1) ?? stateRef.current.lastDirection,
       };
     };
 
@@ -750,12 +715,6 @@ export function useCrazyArcadeGameCanvas(
       stateRef.current = {
         ...stateRef.current,
         elapsedMs,
-        walkDistance:
-          stateRef.current.walkDistance +
-          Math.hypot(
-            playerPosition.column - stateRef.current.playerPosition.column,
-            playerPosition.row - stateRef.current.playerPosition.row,
-          ),
         lastTimestamp: timestamp,
         passableBombCells,
         playerPosition,

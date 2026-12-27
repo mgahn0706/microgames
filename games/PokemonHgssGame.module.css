@@ -119,3 +119,8 @@
 .undo:enabled:active {
   translate: -50% 0.4cqw;
 }
+
+.tile[data-target="true"] {
+  outline: 0.4cqw solid #fff5cc;
+  outline-offset: -0.45cqw;
+}

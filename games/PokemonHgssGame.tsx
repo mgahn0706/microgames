@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  isPlaced,
-  slotPosition,
-  usePokemonHgssGame,
-} from "./usePokemonHgssGame";
+import { slotPosition, usePokemonHgssGame } from "./usePokemonHgssGame";
 import styles from "./PokemonHgssGame.module.css";
 
 function position(slot: number) {
@@ -29,7 +25,7 @@ export function PokemonHgssGame({ isActive }: Readonly<{ isActive: boolean }>) {
         </button>
         {pieces.map(
           (piece) =>
-            piece.slot !== piece.home && (
+            !pieces.some((tile) => tile.slot === piece.home) && (
               <div
                 key={piece.home}
                 className={styles.socket}
@@ -41,16 +37,16 @@ export function PokemonHgssGame({ isActive }: Readonly<{ isActive: boolean }>) {
         )}
         {pieces.map((piece) => {
           const held = drag?.home === piece.home;
-          const locked = isPlaced(piece);
           return (
             <button
               key={piece.home}
               type="button"
               className={styles.tile}
-              aria-label={locked ? "맞춘 석판" : "석판 조각"}
-              disabled={locked}
+              aria-label={complete ? "맞춘 석판" : "석판 조각"}
+              disabled={complete}
               data-tile={piece.home}
               data-held={held}
+              data-target={hover === piece.slot}
               style={{
                 ...position(piece.slot),
                 translate: held

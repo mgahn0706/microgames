@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 import { bgmLibrary } from "@/lib/bgmLibrary";
 
@@ -32,12 +38,10 @@ type Drag = Readonly<{
   hover: number | undefined;
 }>;
 
-function contains(rect: DOMRect, x: number, y: number) {
-  return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
-}
-
-export function isPlaced(piece: Piece) {
-  return piece.home === piece.slot && piece.turns % 4 === 0;
+function isComplete(pieces: readonly Piece[]) {
+  return pieces.every(
+    ({ home, slot, turns }) => home === slot && turns % 4 === 0,
+  );
 }
 
 function createPuzzle(): Readonly<{
@@ -97,7 +101,7 @@ export function usePokemonHgssGame(isActive: boolean) {
     initial.pieces,
   ]);
   const pieces = history[history.length - 1];
-  const complete = pieces.every(isPlaced);
+  const complete = isComplete(pieces);
   const [drag, setDrag] = useState<Drag | null>(null);
 
   function undo() {
@@ -105,43 +109,50 @@ export function usePokemonHgssGame(isActive: boolean) {
     setHistory((previous) => previous.slice(0, -1));
   }
 
+  const currentPieces = useEffectEvent(() => pieces);
+
   useLayoutEffect(() => {
     const root = board.current;
     if (!root || !isActive || complete) return;
 
-    // Use viewport pixels for picking, movement and placement. The targets
-    // stay fixed while the dragged tile is translated.
-    const tiles = pieces.map((piece) => ({
-      piece,
-      tile: root.querySelector<HTMLElement>(`[data-tile="${piece.home}"]`)!,
-      socket: root.querySelector<HTMLElement>(`[data-socket="${piece.home}"]`),
-    }));
     let held: {
       pointer: number;
       piece: Piece;
       start: Point;
-      origin: DOMRect;
-      socket: HTMLElement | null;
+      boardOrigin: Point;
+      width: number;
+      height: number;
       threshold: number;
       moved: boolean;
+      hover?: number;
     } | null = null;
 
     function begin(event: PointerEvent) {
-      if (!event.isPrimary || event.button !== 0) return;
-      const selected = tiles.find(
-        ({ piece, tile }) =>
-          !isPlaced(piece) &&
-          contains(tile.getBoundingClientRect(), event.clientX, event.clientY),
-      );
-      if (!selected) return;
+      if (!root || !event.isPrimary || event.button !== 0) return;
+      reset();
+      const rect = root.getBoundingClientRect();
+      const width = rect.width / 8;
+      const height = rect.height / 6;
+      const x = (event.clientX - rect.left) / width;
+      const y = (event.clientY - rect.top) / height;
+      // Ignore any visual translation left over from an interrupted drag.
+      const piece = currentPieces().find((candidate) => {
+        const slot = slotPosition(candidate.slot);
+        return (
+          Math.abs(x - slot.x / tileSize - 0.5) <= 0.5 &&
+          Math.abs(y - slot.y / tileSize - 0.5) <= 0.5
+        );
+      });
+      if (!piece) return;
       event.preventDefault();
-      setDrag(null);
+      if (event.isTrusted) root.setPointerCapture(event.pointerId);
       held = {
         pointer: event.pointerId,
-        piece: selected.piece,
+        piece,
         start: { x: event.clientX, y: event.clientY },
-        origin: selected.tile.getBoundingClientRect(),
-        socket: selected.socket,
+        boardOrigin: { x: rect.left, y: rect.top },
+        width,
+        height,
         threshold: event.pointerType === "touch" ? 12 : 8,
         moved: false,
       };
@@ -152,16 +163,38 @@ export function usePokemonHgssGame(isActive: boolean) {
       const x = event.clientX - held.start.x;
       const y = event.clientY - held.start.y;
       held.moved ||= Math.hypot(x, y) >= held.threshold;
-      const rect = held.socket?.getBoundingClientRect();
-      const over =
-        rect &&
-        (contains(rect, event.clientX, event.clientY) ||
-          (Math.abs(held.origin.left + x - rect.left) <= rect.width * 0.68 &&
-            Math.abs(held.origin.top + y - rect.top) <= rect.height * 0.68));
+      const { piece, width, height, boardOrigin } = held;
+      const origin = slotPosition(piece.slot);
+      const centerX = origin.x / tileSize + 0.5 + x / width;
+      const centerY = origin.y / tileSize + 0.5 + y / height;
+      const pointerX = (event.clientX - boardOrigin.x) / width;
+      const pointerY = (event.clientY - boardOrigin.y) / height;
+      // Sockets are fixed for the whole round. Only geometry matters here.
+      const candidates = layouts[design].map((slot) => {
+        const position = slotPosition(slot);
+        const cx = position.x / tileSize + 0.5;
+        const cy = position.y / tileSize + 0.5;
+        return {
+          slot,
+          center: Math.max(Math.abs(centerX - cx), Math.abs(centerY - cy)),
+          pointer: Math.max(Math.abs(pointerX - cx), Math.abs(pointerY - cy)),
+        };
+      });
+      const margin = Math.min(0.2, 16 / Math.min(width, height));
+      const previous = candidates.find(({ slot }) => slot === held?.hover);
+      // Keep the highlighted socket through small release jitter.
+      const hover =
+        previous && previous.pointer <= 0.5 + margin
+          ? previous.slot
+          : (candidates.find(({ pointer }) => pointer <= 0.5)?.slot ??
+            candidates
+              .filter(({ center }) => center <= 0.55)
+              .sort((a, b) => a.center - b.center)[0]?.slot);
+      held.hover = hover;
       return {
         home: held.piece.home,
         offset: { x, y },
-        hover: over ? held.piece.home : undefined,
+        hover,
       };
     }
 
@@ -185,36 +218,44 @@ export function usePokemonHgssGame(isActive: boolean) {
     function finish(event: PointerEvent) {
       const last = sample(event);
       if (!held || !last) return;
-      const moved = held.moved;
+      const { moved, piece: source } = held;
       reset();
-      if (moved && last.hover === undefined) return;
-      const next = pieces.map((piece) => {
-        if (piece.home !== last.home) return piece;
-        return moved
-          ? { ...piece, slot: piece.home }
-          : { ...piece, turns: piece.turns + 1 };
+      const destination = last.hover;
+      if (moved && (destination === undefined || destination === source.slot))
+        return;
+      const next = currentPieces().map((piece) => {
+        if (piece.home === source.home) {
+          return moved && destination !== undefined
+            ? { ...piece, slot: destination }
+            : { ...piece, turns: piece.turns + 1 };
+        }
+        return moved && piece.slot === destination
+          ? { ...piece, slot: source.slot }
+          : piece;
       });
       setHistory((previous) => [...previous, next]);
       void bgmLibrary
         .playSoundEffect("rummikubTilePlaced")
         .catch(console.error);
-      if (next.every(isPlaced))
+      if (isComplete(next))
         window.dispatchEvent(new CustomEvent(MICROGAME_CLEAR_EVENT));
     }
 
     root.addEventListener("pointerdown", begin);
+    root.addEventListener("lostpointercapture", cancel);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", cancel);
     window.addEventListener("blur", reset);
     return () => {
       root.removeEventListener("pointerdown", begin);
+      root.removeEventListener("lostpointercapture", cancel);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("blur", reset);
     };
-  }, [isActive, complete, pieces]);
+  }, [isActive, complete, design]);
 
   useEffect(() => {
     const root = board.current;

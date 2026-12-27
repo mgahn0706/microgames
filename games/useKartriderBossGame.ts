@@ -21,6 +21,7 @@ const COLLISION_EFFECT_SECONDS = 0.22;
 const LAP_TWO_BANNER_SECONDS = 1.15;
 const FINAL_LAP_BANNER_SECONDS = 1.35;
 const TOTAL_LAPS = 3;
+const WRONG_WAY_DELAY = 0.15;
 const KARTRIDER_ASSETS = {
   kart: "/games/kartrider/images/kart.webp",
   track: "/games/kartrider/images/track.webp",
@@ -82,6 +83,7 @@ type GameState = {
   lapTwoBannerSeconds: number;
   lastTimestamp: number | null;
   nextCheckpointIndex: number;
+  wrongWaySeconds: number;
   velocityX: number;
   velocityY: number;
   x: number;
@@ -118,6 +120,35 @@ function toMapPoint(point: Point) {
   };
 }
 
+// Use the nearest stretch of road even when a racer has missed a checkpoint.
+const courseSegments = CHECKPOINTS.map((point, index) => {
+  const start = toMapPoint(index === 0 ? START_POINT : CHECKPOINTS[index - 1]);
+  const end = toMapPoint(point);
+  const length = Math.hypot(end.x - start.x, end.y - start.y);
+  return {
+    start,
+    length,
+    x: (end.x - start.x) / length,
+    y: (end.y - start.y) / length,
+  };
+});
+
+function isDrivingBackwards(position: Point, dx: number, dy: number) {
+  let nearest = Infinity;
+  let forward = 0;
+  for (const { start, length, x, y } of courseSegments) {
+    const px = position.x - start.x;
+    const py = position.y - start.y;
+    const along = Math.max(0, Math.min(length, px * x + py * y));
+    const distance = (px - along * x) ** 2 + (py - along * y) ** 2;
+    if (distance < nearest) {
+      nearest = distance;
+      forward = dx * x + dy * y;
+    }
+  }
+  return forward < -0.5 * Math.hypot(dx, dy);
+}
+
 function createInitialState() {
   const start = toMapPoint(START_POINT);
 
@@ -133,6 +164,7 @@ function createInitialState() {
     lapTwoBannerSeconds: 0,
     lastTimestamp: null,
     nextCheckpointIndex: 0,
+    wrongWaySeconds: 0,
     velocityX: 0,
     velocityY: 0,
     x: start.x,
@@ -607,6 +639,21 @@ function drawRaceHud(
   context.fillStyle = "white";
   context.font = "bold 37px monospace";
   context.fillText(time, 38, 59);
+  if (!state.hasCleared && state.wrongWaySeconds >= WRONG_WAY_DELAY) {
+    context.beginPath();
+    context.arc(-88, 153, 39, 0, Math.PI * 2);
+    context.fillStyle = "#f52338";
+    context.fill();
+    context.strokeStyle = "#10213a";
+    context.lineWidth = 11;
+    context.stroke();
+    context.strokeStyle = "#fff";
+    context.lineWidth = 5;
+    context.stroke();
+    context.fillStyle = "#fff";
+    context.fillRect(-113, 146, 50, 14);
+    label("역주행", 42, 154, 48, "#fff");
+  }
   context.restore();
 }
 
@@ -760,6 +807,7 @@ export function useKartriderBossGameCanvas() {
 
       if (!state.hasCleared) {
         state.elapsedMs += deltaSeconds * 1000;
+        const { x, y } = state;
         updateDrivingState(
           state,
           pressedKeys,
@@ -768,6 +816,16 @@ export function useKartriderBossGameCanvas() {
           speedScale,
           playLapCue,
         );
+        // Measure actual travel after collision handling, not steering input.
+        if (deltaSeconds > 0) {
+          state.wrongWaySeconds = isDrivingBackwards(
+            state,
+            state.x - x,
+            state.y - y,
+          )
+            ? state.wrongWaySeconds + deltaSeconds
+            : 0;
+        }
       }
 
       state.collisionEffectSeconds = Math.max(

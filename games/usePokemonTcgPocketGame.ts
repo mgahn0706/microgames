@@ -1,7 +1,7 @@
 "use client";
 
 import { gameClock } from "@/lib/gameClock";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
 
@@ -145,6 +145,42 @@ export function usePokemonTcgPocketGame(): Readonly<{
   const [drag, setDrag] = useState<DragState | null>(null);
   const [placedCard, setPlacedCard] = useState<PokemonCard | null>(null);
   const [placedSlot, setPlacedSlot] = useState<PokemonCardSlot | null>(null);
+
+  useLayoutEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const cards = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-hand-card]"),
+    );
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = gameClock.now();
+    let last = start;
+    let frame: number;
+    function draw(now: number) {
+      const delta = Math.max(0, now - last) / 140;
+      last = now;
+      cards.forEach((art, index) => {
+        const active =
+          art.parentElement?.matches(":enabled:hover") &&
+          !root?.querySelector('[data-dragging="true"]');
+        const previous = Number(art.dataset.lift ?? 0);
+        const lift = active
+          ? Math.min(1, previous + delta)
+          : Math.max(0, previous - delta);
+        const deal = reduced
+          ? 0
+          : 1 - Math.min(1, Math.max(0, (now - start - index * 38) / 270));
+        if (lift === previous && !deal && art.style.opacity === "1") return;
+        art.dataset.lift = String(lift);
+        const rise = (1 - (1 - lift) ** 2) * (reduced ? 0.55 : 1);
+        art.style.opacity = String(1 - deal);
+        art.style.transform = `translateY(${50 * deal ** 2 - 18 * rise}%) rotate(${-8 * deal}deg) scale(${1 + 0.08 * rise})`;
+      });
+      frame = gameClock.requestAnimationFrame(draw);
+    }
+    draw(start);
+    return () => gameClock.cancelAnimationFrame(frame);
+  }, []);
 
   const handlePointerDown = useCallback(
     (event: PointerEvent<HTMLButtonElement>, card: PokemonCard) => {
