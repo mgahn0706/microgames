@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import styles from "./MicroscopePanel.module.css";
 import Link from "next/link";
 import { useState } from "react";
 import { FORM_INSTRUCTIONS } from "@/data/formInstructions";
@@ -137,7 +138,7 @@ export function MicroscopePanel() {
               onClick={() =>
                 setControl(control === item.control ? "" : item.control)
               }
-              className="cursor-pointer rounded-full border border-cyan-200/20 bg-slate-950/40 px-2 py-1 text-[11px] font-bold text-cyan-50 transition hover:border-cyan-200 aria-pressed:border-cyan-200 aria-pressed:bg-cyan-200 aria-pressed:text-slate-950 sm:px-3 sm:text-xs"
+              className="cursor-pointer rounded-full border border-cyan-200/20 bg-slate-950/40 px-1.5 py-1 text-[11px] font-bold text-cyan-50 transition hover:border-cyan-200 aria-pressed:border-cyan-200 aria-pressed:bg-cyan-200 aria-pressed:text-slate-950 sm:px-3 sm:text-xs"
             >
               {item.title}
             </button>
@@ -164,34 +165,39 @@ export function MicroscopePanel() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-1 min-[540px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-10 lg:auto-rows-[max(44px,calc((100cqh_-_36px)/10))]">
+          <div className={styles.catalog}>
             {games.map((game) => (
               <Link
                 key={game.id}
-                aria-label={`${game.title} 연습하기`}
+                aria-label={`${game.title}${game.type === "boss" ? " 보스" : ""} 연습하기`}
                 href={`/microscope/${game.id}?speed=${multiplier}`}
                 title={`${game.title} · ${getMicrogameFormInstruction(game).title}`}
                 prefetch={false}
-                className={`group relative flex min-w-0 items-center gap-1.5 rounded-md border bg-gradient-to-b px-1 py-1 lg:min-h-0 lg:max-xl:px-0.5 lg:gap-1 lg:py-0 xl:gap-1.5 transition hover:border-cyan-300 hover:bg-cyan-400/10 focus-visible:outline-2 focus-visible:outline-cyan-200 motion-safe:hover:-translate-y-0.5  ${game.type === "boss" ? "border-amber-300/40 from-amber-300/10 to-amber-800/5" : "border-white/10 from-slate-700/50 to-slate-800/30"}`}
+                className={styles.game}
+                data-boss={game.type === "boss"}
               >
                 <Image
                   alt=""
-                  className="size-8 shrink-0 rounded bg-slate-950 object-cover ring-1 ring-white/15 lg:size-[clamp(23px,min(2.4cqw,7cqh),48px)]"
+                  className={styles.thumb}
                   height={64}
                   width={64}
                   sizes="48px"
                   src={game.microscope.imageSrc}
                 />
-                {game.type === "boss" && (
-                  <span className="absolute bottom-0 left-0 rounded-sm bg-amber-300 px-0.5 text-[8px] font-black text-amber-950">
-                    BOSS
-                  </span>
-                )}
                 <div className="min-w-0">
-                  <h2 className="break-keep text-xs font-bold leading-[1.15] wrap-normal group-hover:text-cyan-100 lg:line-clamp-4 lg:text-balance lg:text-[clamp(11px,1cqw,14px)] lg:tracking-tight lg:leading-[1.05] xl:leading-[1.12]">
+                  <h2>
+                    {game.type === "boss" && (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 18"
+                        fill="currentColor"
+                      >
+                        <path d="M1 4l5 3 4-6 4 6 5-3-2.5 9h-13zM4 15h12v2H4z" />
+                      </svg>
+                    )}
                     {game.title}
                   </h2>
-                  <span className="mt-1 hidden text-[10px] text-cyan-200 [@media(min-height:1150px)_and_(min-width:1280px)]:block">
+                  <span className={styles.control}>
                     {getMicrogameFormInstruction(game).title}
                   </span>
                 </div>
