@@ -37,10 +37,12 @@
   align-items: center;
   justify-content: center;
   padding: 2cqw 0 6cqw;
+  transform: scale(calc(1 + 0.2 * var(--kick, 0)));
 }
 .readout svg {
   width: 13cqw;
-  filter: drop-shadow(0 0 1.8cqw #00eaff);
+  transform: translateY(calc(-24% * var(--kick, 0)));
+  filter: drop-shadow(0 0 calc(1.8cqw + 2cqw * var(--accent, 0)) #00eaff);
 }
 .window {
   height: 44cqw;
@@ -48,6 +50,7 @@
   overflow: hidden;
   mask-image: linear-gradient(transparent, black 12% 88%, transparent);
   font-size: 39cqw;
+  filter: brightness(calc(1 + 0.45 * var(--accent, 0)));
 }
 .window[data-wide="true"] {
   font-size: 28cqw;

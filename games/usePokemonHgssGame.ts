@@ -182,14 +182,19 @@ export function usePokemonHgssGame(isActive: boolean) {
       });
       const margin = Math.min(0.2, 16 / Math.min(width, height));
       const previous = candidates.find(({ slot }) => slot === held?.hover);
-      // Keep the highlighted socket through small release jitter.
+      // Allow diagonal approaches on the first sample, including pointerup.
+      const radius = 0.5 + Math.max(0.05, margin);
+      const direct = candidates.find(({ pointer }) => pointer <= 0.5);
+      const nearest = candidates
+        .filter(({ center }) => center <= radius)
+        .sort((a, b) => a.center - b.center)[0];
+      const nearby = candidates
+        .filter(({ pointer }) => pointer <= radius)
+        .sort((a, b) => a.pointer - b.pointer)[0];
       const hover =
-        previous && previous.pointer <= 0.5 + margin
+        previous && previous.pointer <= radius
           ? previous.slot
-          : (candidates.find(({ pointer }) => pointer <= 0.5)?.slot ??
-            candidates
-              .filter(({ center }) => center <= 0.55)
-              .sort((a, b) => a.center - b.center)[0]?.slot);
+          : (direct?.slot ?? nearest?.slot ?? nearby?.slot);
       held.hover = hover;
       return {
         home: held.piece.home,
