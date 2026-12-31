@@ -432,7 +432,10 @@ export function useBeatGameRound({
       phaseBeatCount,
       phaseLabel,
       recordFailure: () => {
-        if (microgame.canvas === "knifeHit") {
+        if (
+          microgame.canvas === "knifeHit" ||
+          microgame.canvas === "superMario3"
+        ) {
           showResult("failure");
           return;
         }
@@ -443,6 +446,10 @@ export function useBeatGameRound({
           return false;
         }
 
+        if (microgame.canvas === "superMario3") {
+          showResult("success");
+          return false;
+        }
         hasClearedCurrentGameRef.current = true;
         return true;
       },

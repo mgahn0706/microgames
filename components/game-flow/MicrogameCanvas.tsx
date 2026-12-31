@@ -5,6 +5,9 @@ import { ArcadeGame } from "@/games/ArcadeGame";
 import { SuperMarioWantedGame } from "@/games/SuperMarioWantedGame";
 import { PokemonHgssGame } from "@/games/PokemonHgssGame";
 import { PokemonDpGame } from "@/games/PokemonDpGame";
+import { SwipeBrickBreakGame } from "@/games/SwipeBrickBreakGame";
+import { ZeldaOverworldGame } from "@/games/ZeldaOverworldGame";
+import { SuperMario3Game } from "@/games/SuperMario3Game";
 import { CatMarioGame } from "@/games/CatMarioGame";
 import { DonkeyKongBossGame } from "@/games/DonkeyKongBossGame";
 import { AngryBirdGame } from "@/games/AngryBirdGame";
@@ -178,6 +181,8 @@ function renderGameCanvas(
 
   if (
     microgame.canvas === "agarSurvival" ||
+    microgame.canvas === "iLoveCoffee" ||
+    microgame.canvas === "ladybug" ||
     microgame.canvas === "pacMan" ||
     microgame.canvas === "cookingMama" ||
     microgame.canvas === "cutTheRope" ||
@@ -211,6 +216,27 @@ function renderGameCanvas(
 
   if (microgame.canvas === "pokemonDp") {
     return <PokemonDpGame isActive={isActive} />;
+  }
+
+  if (microgame.canvas === "swipeBrickBreak") {
+    return (
+      <SwipeBrickBreakGame
+        beatDurationMs={beatDurationMs}
+        isActive={isActive}
+      />
+    );
+  }
+
+  if (microgame.canvas === "zeldaOverworld") {
+    return (
+      <ZeldaOverworldGame beatDurationMs={beatDurationMs} isActive={isActive} />
+    );
+  }
+
+  if (microgame.canvas === "superMario3") {
+    return (
+      <SuperMario3Game beatDurationMs={beatDurationMs} isActive={isActive} />
+    );
   }
 
   if (microgame.canvas === "catMario") {

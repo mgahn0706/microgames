@@ -3,6 +3,7 @@
 import Image from "next/image";
 import styles from "./MicroscopePanel.module.css";
 import Link from "next/link";
+import { useCatalogLayout } from "@/hooks/useCatalogLayout";
 import { useState } from "react";
 import { FORM_INSTRUCTIONS } from "@/data/formInstructions";
 import { MICROGAMES, getMicrogameFormInstruction } from "@/data/microgames";
@@ -38,6 +39,11 @@ export function MicroscopePanel() {
       (!control || game.control === control) &&
       normalize(game.title).includes(search),
   );
+  const { ref, columns, rows, pageSize, pages } = useCatalogLayout(
+    games.length,
+  );
+  const [pageIndex, setPageIndex] = useState(0);
+  const page = Math.max(0, Math.min(pageIndex, pages - 1));
   const multiplier = formatPracticeSpeedMultiplier(speed);
 
   return (
@@ -80,9 +86,10 @@ export function MicroscopePanel() {
               aria-label="게임 유형"
               className="h-8 cursor-pointer appearance-none rounded-lg border border-white/15 bg-slate-900 pl-3 pr-9 text-slate-100"
               value={category}
-              onChange={(event) =>
-                setCategory(event.target.value as typeof category)
-              }
+              onChange={(event) => {
+                setPageIndex(0);
+                setCategory(event.target.value as typeof category);
+              }}
             >
               {categories.map(([id, label]) => (
                 <option key={id} value={id}>
@@ -121,7 +128,10 @@ export function MicroscopePanel() {
               placeholder="게임 이름 검색"
               className="min-w-0 flex-1 outline-none placeholder:text-slate-400 [color-scheme:dark]"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setPageIndex(0);
+                setQuery(event.target.value);
+              }}
             />
           </label>
         </div>
@@ -135,9 +145,10 @@ export function MicroscopePanel() {
               type="button"
               key={item.control}
               aria-pressed={control === item.control}
-              onClick={() =>
-                setControl(control === item.control ? "" : item.control)
-              }
+              onClick={() => {
+                setPageIndex(0);
+                setControl(control === item.control ? "" : item.control);
+              }}
               className="cursor-pointer rounded-full border border-cyan-200/20 bg-slate-950/40 px-1.5 py-1 text-[11px] font-bold text-cyan-50 transition hover:border-cyan-200 aria-pressed:border-cyan-200 aria-pressed:bg-cyan-200 aria-pressed:text-slate-950 sm:px-3 sm:text-xs"
             >
               {item.title}
@@ -146,8 +157,8 @@ export function MicroscopePanel() {
         </div>
       </div>
       <div
-        key={JSON.stringify([category, control, search])}
-        className="min-h-0 flex-1 overflow-y-auto p-2 [scrollbar-color:#385373_transparent] [container-type:size]"
+        ref={ref}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden p-2 [container-type:size]"
       >
         {games.length === 0 ? (
           <div className="grid h-full place-content-center justify-items-center gap-4 text-slate-200">
@@ -165,8 +176,14 @@ export function MicroscopePanel() {
             </button>
           </div>
         ) : (
-          <div className={styles.catalog}>
-            {games.map((game) => (
+          <div
+            className={styles.catalog}
+            style={{
+              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+              gridAutoRows: `min(58px, calc((100% + 4px) / ${rows} - 4px))`,
+            }}
+          >
+            {games.slice(page * pageSize, (page + 1) * pageSize).map((game) => (
               <Link
                 key={game.id}
                 aria-label={`${game.title}${game.type === "boss" ? " 보스" : ""} 연습하기`}
@@ -204,6 +221,32 @@ export function MicroscopePanel() {
               </Link>
             ))}
           </div>
+        )}
+        {pages > 1 && (
+          <nav
+            aria-label="도감 페이지"
+            className="flex h-10 shrink-0 items-center justify-center gap-4 pt-2 text-sm font-bold"
+          >
+            <button
+              type="button"
+              className={styles.pageButton}
+              disabled={page === 0}
+              onClick={() => setPageIndex(page - 1)}
+            >
+              이전
+            </button>
+            <span className="tabular-nums" aria-live="polite">
+              {page + 1} / {pages}
+            </span>
+            <button
+              type="button"
+              className={styles.pageButton}
+              disabled={page === pages - 1}
+              onClick={() => setPageIndex(page + 1)}
+            >
+              다음
+            </button>
+          </nav>
         )}
       </div>
     </div>

@@ -109,6 +109,11 @@ export function usePokemonHgssGame(isActive: boolean) {
     setHistory((previous) => previous.slice(0, -1));
   }
 
+  useLayoutEffect(() => {
+    if (isActive && complete)
+      window.dispatchEvent(new CustomEvent(MICROGAME_CLEAR_EVENT));
+  }, [isActive, complete]);
+
   const currentPieces = useEffectEvent(() => pieces);
 
   useLayoutEffect(() => {
@@ -119,30 +124,24 @@ export function usePokemonHgssGame(isActive: boolean) {
       pointer: number;
       piece: Piece;
       start: Point;
-      boardOrigin: Point;
-      width: number;
-      height: number;
+      grab: Point;
       threshold: number;
       moved: boolean;
-      hover?: number;
+      lastOnTarget: number;
     } | null = null;
 
     function begin(event: PointerEvent) {
       if (!root || !event.isPrimary || event.button !== 0) return;
       reset();
-      const rect = root.getBoundingClientRect();
-      const width = rect.width / 8;
-      const height = rect.height / 6;
-      const x = (event.clientX - rect.left) / width;
-      const y = (event.clientY - rect.top) / height;
-      // Ignore any visual translation left over from an interrupted drag.
-      const piece = currentPieces().find((candidate) => {
-        const slot = slotPosition(candidate.slot);
-        return (
-          Math.abs(x - slot.x / tileSize - 0.5) <= 0.5 &&
-          Math.abs(y - slot.y / tileSize - 0.5) <= 0.5
-        );
-      });
+      const tile =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>("[data-tile]")
+          : null;
+      if (!tile) return;
+      const rect = tile.getBoundingClientRect();
+      const piece = currentPieces().find(
+        (candidate) => candidate.home === Number(tile.dataset.tile),
+      );
       if (!piece) return;
       event.preventDefault();
       if (event.isTrusted) root.setPointerCapture(event.pointerId);
@@ -150,55 +149,57 @@ export function usePokemonHgssGame(isActive: boolean) {
         pointer: event.pointerId,
         piece,
         start: { x: event.clientX, y: event.clientY },
-        boardOrigin: { x: rect.left, y: rect.top },
-        width,
-        height,
+        grab: {
+          x: (event.clientX - rect.left) / rect.width,
+          y: (event.clientY - rect.top) / rect.height,
+        },
         threshold: event.pointerType === "touch" ? 12 : 8,
         moved: false,
+        lastOnTarget: -Infinity,
       };
     }
 
     function sample(event: PointerEvent) {
-      if (!held || event.pointerId !== held.pointer) return;
-      const x = event.clientX - held.start.x;
-      const y = event.clientY - held.start.y;
-      held.moved ||= Math.hypot(x, y) >= held.threshold;
-      const { piece, width, height, boardOrigin } = held;
+      if (!root || !held || event.pointerId !== held.pointer) return;
+      const { start, grab, piece } = held;
+      held.moved ||=
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) >=
+        held.threshold;
+      // Work in tile units so the preview and release agree even during board scaling.
+      const rect = root.getBoundingClientRect();
+      const pointerX = ((event.clientX - rect.left) * 8) / rect.width;
+      const pointerY = ((event.clientY - rect.top) * 6) / rect.height;
+      const left = pointerX - grab.x;
+      const top = pointerY - grab.y;
       const origin = slotPosition(piece.slot);
-      const centerX = origin.x / tileSize + 0.5 + x / width;
-      const centerY = origin.y / tileSize + 0.5 + y / height;
-      const pointerX = (event.clientX - boardOrigin.x) / width;
-      const pointerY = (event.clientY - boardOrigin.y) / height;
-      // Sockets are fixed for the whole round. Only geometry matters here.
       const candidates = layouts[design].map((slot) => {
-        const position = slotPosition(slot);
-        const cx = position.x / tileSize + 0.5;
-        const cy = position.y / tileSize + 0.5;
-        return {
-          slot,
-          center: Math.max(Math.abs(centerX - cx), Math.abs(centerY - cy)),
-          pointer: Math.max(Math.abs(pointerX - cx), Math.abs(pointerY - cy)),
-        };
+        const pos = slotPosition(slot);
+        const x = pos.x / tileSize;
+        const y = pos.y / tileSize;
+        const center = Math.max(Math.abs(left - x), Math.abs(top - y));
+        const pointer = Math.max(
+          Math.abs(pointerX - x - 0.5),
+          Math.abs(pointerY - y - 0.5),
+        );
+        return { slot, center, pointer };
       });
-      const margin = Math.min(0.2, 16 / Math.min(width, height));
-      const previous = candidates.find(({ slot }) => slot === held?.hover);
-      // Allow diagonal approaches on the first sample, including pointerup.
-      const radius = 0.5 + Math.max(0.05, margin);
-      const direct = candidates.find(({ pointer }) => pointer <= 0.5);
+      const home = candidates.find((c) => c.slot === piece.home)!;
+      const distance = Math.min(home.center, home.pointer);
+      if (distance <= 0.65) held.lastOnTarget = event.timeStamp;
+      // A quick release can land just beyond the last displayed preview.
+      const justPassed =
+        event.timeStamp - held.lastOnTarget <= 110 && distance <= 1;
+      const snapHome =
+        piece.slot !== piece.home && (distance <= 0.75 || justPassed);
+      const direct = candidates.find((c) => c.pointer <= 0.5);
       const nearest = candidates
-        .filter(({ center }) => center <= radius)
+        .filter((c) => c.center <= 0.7)
         .sort((a, b) => a.center - b.center)[0];
-      const nearby = candidates
-        .filter(({ pointer }) => pointer <= radius)
-        .sort((a, b) => a.pointer - b.pointer)[0];
       const hover =
-        previous && previous.pointer <= radius
-          ? previous.slot
-          : (direct?.slot ?? nearest?.slot ?? nearby?.slot);
-      held.hover = hover;
+        (snapHome ? piece.home : undefined) ?? direct?.slot ?? nearest?.slot;
       return {
-        home: held.piece.home,
-        offset: { x, y },
+        home: piece.home,
+        offset: { x: left - origin.x / tileSize, y: top - origin.y / tileSize },
         hover,
       };
     }
@@ -228,22 +229,27 @@ export function usePokemonHgssGame(isActive: boolean) {
       const destination = last.hover;
       if (moved && (destination === undefined || destination === source.slot))
         return;
-      const next = currentPieces().map((piece) => {
-        if (piece.home === source.home) {
-          return moved && destination !== undefined
-            ? { ...piece, slot: destination }
-            : { ...piece, turns: piece.turns + 1 };
-        }
-        return moved && piece.slot === destination
-          ? { ...piece, slot: source.slot }
-          : piece;
+      // Multiple releases can arrive before React commits the previous move.
+      setHistory((previous) => {
+        const latest = previous[previous.length - 1];
+        const from = latest.find((piece) => piece.home === source.home)!.slot;
+        if (isComplete(latest) || (moved && destination === from))
+          return previous;
+        const next = latest.map((piece) => {
+          if (piece.home === source.home) {
+            return moved && destination !== undefined
+              ? { ...piece, slot: destination }
+              : { ...piece, turns: piece.turns + 1 };
+          }
+          return moved && piece.slot === destination
+            ? { ...piece, slot: from }
+            : piece;
+        });
+        return [...previous, next];
       });
-      setHistory((previous) => [...previous, next]);
       void bgmLibrary
         .playSoundEffect("rummikubTilePlaced")
         .catch(console.error);
-      if (isComplete(next))
-        window.dispatchEvent(new CustomEvent(MICROGAME_CLEAR_EVENT));
     }
 
     root.addEventListener("pointerdown", begin);

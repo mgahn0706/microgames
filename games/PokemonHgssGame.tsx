@@ -50,7 +50,7 @@ export function PokemonHgssGame({ isActive }: Readonly<{ isActive: boolean }>) {
               style={{
                 ...position(piece.slot),
                 translate: held
-                  ? `${drag.offset.x}px ${drag.offset.y}px`
+                  ? `${drag.offset.x * 100}% ${drag.offset.y * 100}%`
                   : undefined,
               }}
             >

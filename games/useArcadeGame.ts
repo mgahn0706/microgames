@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { gameClock } from "@/lib/gameClock";
 import { MICROGAME_CLEAR_EVENT } from "@/hooks/useMicrogameInput";
+import { createILoveCoffee } from "./arcade/iLoveCoffee";
+import { createLadybug } from "./arcade/ladybug";
 import { createPacMan } from "./arcade/pacMan";
 import { createRunHex } from "./arcade/runHex";
 import { createSlither } from "./arcade/slither";
@@ -13,6 +15,8 @@ import type { Round, Point } from "./arcade/shared";
 
 const factories = {
   agarSurvival: createAgar,
+  iLoveCoffee: createILoveCoffee,
+  ladybug: createLadybug,
   pacMan: createPacMan,
   runHex: createRunHex,
   slitherSurvival: createSlither,

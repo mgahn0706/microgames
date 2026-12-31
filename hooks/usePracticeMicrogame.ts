@@ -87,6 +87,10 @@ export function usePracticeMicrogame(
     }
 
     hasClearedRef.current = true;
+    if (microgame.canvas === "superMario3") {
+      showResult("success");
+      return;
+    }
 
     if (microgame.canvas === "babaIsYou") {
       return;
@@ -101,7 +105,7 @@ export function usePracticeMicrogame(
       .catch((error: unknown) => {
         console.error(error);
       });
-  }, [microgame.canvas]);
+  }, [microgame.canvas, showResult]);
 
   const recordFailure = useCallback(() => {
     showResult("failure");

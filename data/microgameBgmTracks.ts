@@ -17,6 +17,9 @@ export const MICROGAME_BGM_BY_CANVAS: Partial<
   brainAcademyBlocks: "brainAcademy",
   donkeyKongBoss: "donkeyKong",
   bubbleShooterBoss: "bubbleShooter",
+  iLoveCoffee: "iLoveCoffee",
+  ladybug: "ladybug",
+  superMario3: "superMario3",
   catMario: "catMario",
   cookingMama: "cookingMama",
   cutTheRope: "cutTheRope",
@@ -71,5 +74,6 @@ export const MICROGAME_BGM_BY_CANVAS: Partial<
   wiiSportsDualPress: "wiiSports",
   wordleBoss: "wordle",
   zeldaPhantomHourglass: "phantomHourglass",
+  zeldaOverworld: "zeldaOverworld",
   zeldaCircleDraw: "zelda",
 };

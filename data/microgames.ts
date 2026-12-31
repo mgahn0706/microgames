@@ -30,6 +30,7 @@ export type MicrogameCanvas =
   | "brainAgeMath"
   | "brainAcademyBlocks"
   | "bubbleBobble"
+  | "superMario3"
   | "catMario"
   | "donkeyKongBoss"
   | "bubbleShooterBoss"
@@ -64,6 +65,8 @@ export type MicrogameCanvas =
   | "infiniteStairs"
   | "kartriderCourse"
   | "kirbyInhale"
+  | "iLoveCoffee"
+  | "ladybug"
   | "laytonShapeMatch"
   | "leagueChampionBan"
   | "luigiMansionHide"
@@ -114,6 +117,8 @@ export type MicrogameCanvas =
   | "wariowareTouched"
   | "wiiSportsDualPress"
   | "wordleBoss"
+  | "swipeBrickBreak"
+  | "zeldaOverworld"
   | "zeldaCircleDraw"
   | "zeldaOcarinaOfTime"
   | "zeldaPhantomHourglass";
@@ -270,6 +275,20 @@ export const MICROGAMES = [
     id: "rhythm-hero-spinner",
     startPrompt: "돌려라!",
     title: "도와줘! 리듬 히어로",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
+    canvas: "ladybug",
+    microscope: {
+      imageAlt: "노란 무당벌레",
+      imageSrc: "/games/ladybug/player.png",
+    },
+    control: "mouseMovement",
+    id: "ladybug",
+    startPrompt: "피해라!",
+    title: "레이디버그",
     type: "normal",
   },
 
@@ -750,6 +769,20 @@ export const MICROGAMES = [
   },
 
   {
+    beatCount: 12,
+    canvas: "swipeBrickBreak",
+    microscope: {
+      imageAlt: "스와이프 벽돌깨기",
+      imageSrc: "/games/swipe-brick-break/images/ref-image.png",
+    },
+    control: "mouseDrag",
+    id: "swipe-brick-break",
+    startPrompt: "7개 깨라!",
+    title: "스와이프 벽돌깨기",
+    type: "normal",
+  },
+
+  {
     beatCount: 8,
     canvas: "starcraftMove",
     microscope: {
@@ -788,6 +821,20 @@ export const MICROGAMES = [
     id: "crossword-four-character-idiom",
     startPrompt: "빈칸을 채워라!",
     title: "십자말풀이",
+    type: "normal",
+  },
+
+  {
+    beatCount: 8,
+    canvas: "iLoveCoffee",
+    microscope: {
+      imageAlt: "우유 온도계",
+      imageSrc: "/games/i-love-coffee/dial.png",
+    },
+    control: "space",
+    id: "i-love-coffee",
+    startPrompt: "알맞은 온도에 멈춰라!",
+    title: "아이러브커피",
     type: "normal",
   },
 
@@ -886,6 +933,20 @@ export const MICROGAMES = [
     id: "gomoku-white-five",
     startPrompt: "흰돌을 놓아 이겨라!",
     title: "오목",
+    type: "normal",
+  },
+
+  {
+    beatCount: 12,
+    canvas: "zeldaOverworld",
+    microscope: {
+      imageAlt: "하트 그릇",
+      imageSrc: "/games/legend-of-zelda/images/heart.png",
+    },
+    control: "arrowKeys",
+    id: "legend-of-zelda",
+    startPrompt: "하트를 얻어라!",
+    title: "젤다의 전설",
     type: "normal",
   },
 
@@ -1460,6 +1521,20 @@ export const MICROGAMES = [
     id: "the-world-hardest-game",
     startPrompt: "끝까지 가라!",
     title: "세상에서 제일 어려운 게임",
+    type: "boss",
+  },
+
+  {
+    beatCount: 64,
+    canvas: "superMario3",
+    microscope: {
+      imageAlt: "마리오",
+      imageSrc: "/games/supermario-bros-3/jump.png",
+    },
+    control: "arrowAndSpace",
+    id: "supermario-bros-3",
+    startPrompt: "끝까지 도달해라!",
+    title: "슈퍼 마리오브라더스 3",
     type: "boss",
   },
 

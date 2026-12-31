@@ -20,6 +20,10 @@ export type BgmTrack =
   | "wanted"
   | "pokemonDp"
   | "pokemonHgss"
+  | "zeldaOverworld"
+  | "iLoveCoffee"
+  | "ladybug"
+  | "superMario3"
   | "catMario"
   | "donkeyKong"
   | "animalFarm"
@@ -133,6 +137,18 @@ export type SoundEffectTrack =
   | "knifeClash"
   | "hammerGrip"
   | "potLanding"
+  | "coffeeSteam"
+  | "brickLaunch"
+  | "brickBounce"
+  | "brickBreak"
+  | "brickBonus"
+  | "zeldaHurt"
+  | "zeldaPickup"
+  | "smbJump"
+  | "smbCoin"
+  | "smbCourseClear"
+  | "smbDeath"
+  | "smbItem"
   | "catMarioJump"
   | "donkeyKongJump"
   | "cookieRunJump"
@@ -216,6 +232,10 @@ const STATIC_BGM_TRACK_PATHS = {
   wanted: "/games/supermario-64-ds/sounds/round.mp3",
   pokemonHgss: "/games/pokemon-hgss/sounds/1-30. Ruins of Alph_.mp3",
   pokemonDp: "/games/pokemon-dp/sounds/round.mp3",
+  zeldaOverworld: "/games/legend-of-zelda/sounds/02. Overworld.mp3",
+  iLoveCoffee: "/games/i-love-coffee/아이러브커피BGM.mp3",
+  ladybug: "/games/ladybug/모바일게임 레이디버그 OST.mp3",
+  superMario3: "/games/supermario-bros-3/09. Overworld.mp3",
   catMario: "/games/cat-mario/sounds/round.mp3",
   donkeyKong: "/games/donkey-kong/sounds/round.mp3",
   animalFarm: "/games/animal-farm/sounds/animal-farm-bgm.mp3",
@@ -336,6 +356,20 @@ const SOUND_EFFECT_TRACK_PATHS = {
   knifeClash: "/games/knife-hit/sounds/clash.wav",
   hammerGrip: "/games/getting-over-it/sounds/player.wav",
   potLanding: "/games/getting-over-it/sounds/pot.wav",
+  coffeeSteam: "/games/i-love-coffee/steam-hissing.mp3",
+  brickLaunch: "/games/swipe-brick-break/sounds/launch.wav",
+  brickBounce: "/games/swipe-brick-break/sounds/bounce.wav",
+  brickBreak: "/games/swipe-brick-break/sounds/break.wav",
+  brickBonus: "/games/swipe-brick-break/sounds/bonus.wav",
+  zeldaHurt:
+    "/games/legend-of-zelda/sounds/The Legend of Zelda Cartoon Sound Effects Player Hurt.wav",
+  zeldaPickup:
+    "/games/legend-of-zelda/sounds/The Legend of Zelda Cartoon Sound Effects Item Received.wav",
+  smbJump: "/games/supermario-bros-3/jump (1).wav",
+  smbCoin: "/games/supermario-bros-3/coin.wav",
+  smbCourseClear: "/games/supermario-bros-3/27. Course Clear.mp3",
+  smbDeath: "/games/supermario-bros-3/death.wav",
+  smbItem: "/games/supermario-bros-3/item.wav",
   catMarioJump:
     "/games/cat-mario/sounds/3-08. SFX jump (Jump SFX - Super Mario Bros.).mp3",
   donkeyKongJump: "/games/donkey-kong/sounds/jump.wav",
@@ -437,6 +471,10 @@ const BGM_TRACK_BEATS = {
   wanted: 8,
   pokemonDp: 8,
   pokemonHgss: 36,
+  zeldaOverworld: 12,
+  iLoveCoffee: 8,
+  ladybug: 8,
+  superMario3: 64,
   catMario: 8,
   donkeyKong: 48,
   animalFarm: 36,
@@ -711,6 +749,7 @@ class BgmLibrary {
       delayBeats: number;
       syncToTempo: boolean;
       semitones?: number;
+      onEnded?: () => void;
     }>,
   ) {
     const audioContext = this.getAudioContext();
@@ -740,6 +779,7 @@ class BgmLibrary {
     this.effects.add(source);
     source.onended = () => {
       this.effects.delete(source);
+      if (!hasStopped) timing?.onEnded?.();
       hasStopped = true;
     };
 
@@ -1106,7 +1146,14 @@ class BgmLibrary {
   }
 
   private getTargetDurationSeconds(track: BgmTrack, buffer: AudioBuffer) {
-    if (track === "gameOver" || track === "setup") {
+    if (
+      track === "gameOver" ||
+      track === "setup" ||
+      track === "iLoveCoffee" ||
+      track === "ladybug" ||
+      track === "superMario3" ||
+      track === "zeldaOverworld"
+    ) {
       return buffer.duration;
     }
 
